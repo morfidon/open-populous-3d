@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5fff6"/><stop offset="0.35" stop-color="#25d3df"/><stop offset="0.7" stop-color="#0b7fc0"/><stop offset="1" stop-color="#17388f"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6b8"/><stop offset="0.5" stop-color="#ffc833"/><stop offset="1" stop-color="#ee7d10"/></linearGradient>
+</defs>
+<circle cx="48" cy="40" r="19" fill="url(#sun)" stroke="#2a1b34" stroke-width="4.3"/>
+<path d="M37 34 Q41 25 51 26" fill="none" stroke="#fffbe0" stroke-width="4" stroke-linecap="round"/>
+<path d="M5 82 L5 30 Q9 17 20 15 Q14 23 22 27 Q31 31 29 42 Q26 58 34 66 L62 66 Q70 58 67 42 Q65 31 74 27 Q82 23 76 15 Q87 17 91 30 L91 82 Q70 91 48 91 Q26 91 5 82 Z" fill="url(#wall)" stroke="#2a1b34" stroke-width="4.3" stroke-linejoin="round"/>
+<path d="M12 74 L12 34 M20 78 L20 42 M84 74 L84 34 M76 78 L76 42" fill="none" stroke="#6ff6ee" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M5 34 Q6 17 20 13 Q31 12 33 20 Q25 18 22 24 Q12 24 5 34 Z M91 34 Q90 17 76 13 Q65 12 63 20 Q71 18 74 24 Q84 24 91 34 Z" fill="#ecffff" stroke="#28517c" stroke-width="3" stroke-linejoin="round"/>
+<path d="M22 77 L48 71 L74 77 L48 84 Z" fill="#ffe08a" stroke="#2a1b34" stroke-width="3.2" stroke-linejoin="round"/>
+</svg>

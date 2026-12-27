@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="wood" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0.000" stop-color="#feca50"/><stop offset="0.333" stop-color="#d96613"/><stop offset="0.667" stop-color="#9d4213"/><stop offset="1.000" stop-color="#612309"/></linearGradient>
+<linearGradient id="indigo" x1="0.16" y1="0.06" x2="0.65" y2="0.92"><stop offset="0.000" stop-color="#57e0ff"/><stop offset="0.333" stop-color="#137cde"/><stop offset="0.667" stop-color="#0848b0"/><stop offset="1.000" stop-color="#112863"/></linearGradient>
+<linearGradient id="azure" x1="0.17" y1="0" x2="0.65" y2="0.92"><stop offset="0.000" stop-color="#83f0ff"/><stop offset="0.333" stop-color="#22baf5"/><stop offset="0.667" stop-color="#0172d6"/><stop offset="1.000" stop-color="#163077"/></linearGradient>
+<linearGradient id="sky" x1="0.25" y1="0" x2="0.53" y2="0.9"><stop offset="0.000" stop-color="#fffed4"/><stop offset="0.333" stop-color="#b3ebff"/><stop offset="0.667" stop-color="#4bb2ec"/><stop offset="1.000" stop-color="#1373bc"/></linearGradient>
+</defs>
+<path d="M8 15 L17 78 L82 88" fill="none" stroke="#382035" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M8 10 C52 6 91 44 87 88 L79 90 C78 60 41 17 7 19 Z" fill="url(#wood)" stroke="#421d10" stroke-width="5.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M13 11 Q56 14 78 54 L66 41 L47 26 L27 17 L14 16 Z" fill="#ffe375"/>
+<path d="M43 23 L53 16 L72 37 L65 48 Q55 33 43 23 Z" fill="url(#indigo)" stroke="#261a32" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M51 24 L64 37" fill="none" stroke="#75ccf8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M11 68 L31 53 L41 56 L42 67 L25 85 L10 86 Z" fill="url(#azure)" stroke="#261a32" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M13 70 L30 57 L34 59 L13 79 Z" fill="#d0f9ff"/>
+<path d="M10 87 L79 17" fill="none" stroke="#261a32" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M12 85 L79 17" fill="none" stroke="#ffc541" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M61 14 L91 5 L83 36 L76 21 Z" fill="url(#sky)" stroke="#261a32" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M77 21 L86 11 L82 29 Z" fill="#1d89bf"/>
+<path d="M8 13 L14 13 M82 84 L85 83" fill="none" stroke="#ffbf27" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

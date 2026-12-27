@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="wood" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0.000" stop-color="#feca50"/><stop offset="0.333" stop-color="#d96613"/><stop offset="0.667" stop-color="#9d4213"/><stop offset="1.000" stop-color="#612309"/></linearGradient>
+<linearGradient id="slate" x1="0.05" y1="0.05" x2="0.6" y2="0.95"><stop offset="0.000" stop-color="#c4eff5"/><stop offset="0.333" stop-color="#69b4cd"/><stop offset="0.667" stop-color="#407299"/><stop offset="1.000" stop-color="#26305b"/></linearGradient>
+<linearGradient id="bronze" x1="0.16" y1="0.02" x2="0.69" y2="0.97"><stop offset="0.000" stop-color="#ffe073"/><stop offset="0.333" stop-color="#ec8c2f"/><stop offset="0.667" stop-color="#c65414"/><stop offset="1.000" stop-color="#853416"/></linearGradient>
+<linearGradient id="gold" x1="0.1" y1="0.1" x2="0.35" y2="1"><stop offset="0.000" stop-color="#fff996"/><stop offset="0.333" stop-color="#ffc338"/><stop offset="0.667" stop-color="#d8730d"/><stop offset="1.000" stop-color="#a13907"/></linearGradient>
+</defs>
+<path d="M7 80 L58 26 L71 37 L21 90 Q15 93 8 86 Z" fill="url(#wood)" stroke="#421d10" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M16 77 L54 34 L59 38 L21 79 Z" fill="#e58b29"/>
+<path d="M18 72 L53 36 M13 82 L18 84" fill="none" stroke="#ffd76b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M16 69 L27 79 M21 63 L32 73 M26 58 L37 68" fill="none" stroke="#67240d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M17 28 L31 10 L42 5 L58 11 L85 32 L91 46 L78 67 L66 69 L30 46 L19 40 Z" fill="url(#slate)" stroke="#261a32" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 33 L33 14 L45 15 L52 29 L38 47 L25 40 Z" fill="#67b2d8"/>
+<path d="M43 48 L57 26 L77 37 L80 47 L68 64 Z" fill="#28487a"/>
+<path d="M29 14 L41 9 L56 15 L81 34 L73 36 L51 24 Z" fill="#c6efff"/>
+<path d="M65 64 L79 40 L85 40 L88 46 L77 64 L69 66 Z" fill="#42638d"/>
+<path d="M29 43 L49 8 L64 17 L43 54 Z" fill="url(#bronze)" stroke="#421d10" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M41 51 L61 16 L73 25 L53 59 Z" fill="url(#gold)" stroke="#421d10" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M37 39 L51 15 M49 47 L62 24" fill="none" stroke="#fff79b" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

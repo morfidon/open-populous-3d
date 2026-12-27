@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#de892e"/><stop offset="0.333" stop-color="#a9511c"/><stop offset="0.667" stop-color="#7e3512"/><stop offset="1.000" stop-color="#481b13"/></linearGradient>
+<linearGradient id="moss" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#c2ee52"/><stop offset="0.333" stop-color="#68c332"/><stop offset="0.667" stop-color="#379338"/><stop offset="1.000" stop-color="#11532a"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff593"/><stop offset="0.333" stop-color="#ffcd37"/><stop offset="0.667" stop-color="#f9980c"/><stop offset="1.000" stop-color="#de4707"/></linearGradient>
+</defs>
+<path d="M9 49 L48 35 L87 49 L85 72 L48 88 L11 72 Z" fill="url(#earth)" stroke="#3e1d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M48 67 L84 54 L82 70 L48 85 Z" fill="#56211b"/>
+<path d="M15 58 L40 66 L45 79 L29 70 L24 64 L17 68 Z M56 72 L66 66 L61 76 L55 79 Z" fill="#f4ad48"/>
+<path d="M70 66 L81 60 L80 68 L68 73 Z" fill="#b9621d"/>
+<path d="M6 47 L46 32 L90 47 L86 58 L76 57 L69 64 L58 63 L48 70 L38 63 L28 63 L21 56 L11 58 Z" fill="url(#moss)" stroke="#3e2d17" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M13 47 L46 36 L81 47 L48 59 Z" fill="#baed52"/>
+<path d="M25 47 L47 40 L69 47 L47 54 Z" fill="#527924"/>
+<path d="M41 5 H55 V16 H66 L48 32 L30 16 H41 Z" fill="url(#gold)" stroke="#4b2214" stroke-width="4" stroke-linejoin="round"/>
+<path d="M44 8 H52 L47 12 V20 H39 L44 25 L35 18 H44 Z" fill="#fffdca"/>
+<path d="M18 38 H78 L81 44 L77 49 H19 L15 43 Z" fill="url(#gold)" stroke="#512715" stroke-width="3.8" stroke-linejoin="round"/>
+<path d="M21 41 H67 L60 44 H19 Z" fill="#fffdb1"/>
+</svg>

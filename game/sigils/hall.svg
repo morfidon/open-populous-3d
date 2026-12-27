@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="indigo" x1="0.16" y1="0.06" x2="0.65" y2="0.92"><stop offset="0.000" stop-color="#57e0ff"/><stop offset="0.333" stop-color="#137cde"/><stop offset="0.667" stop-color="#0848b0"/><stop offset="1.000" stop-color="#112863"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0.000" stop-color="#feca50"/><stop offset="0.333" stop-color="#d96613"/><stop offset="0.667" stop-color="#9d4213"/><stop offset="1.000" stop-color="#612309"/></linearGradient>
+<linearGradient id="reed" x1="0.26" y1="0.04" x2="0.48" y2="0.96"><stop offset="0.000" stop-color="#fff08a"/><stop offset="0.333" stop-color="#ffc23e"/><stop offset="0.667" stop-color="#e57911"/><stop offset="1.000" stop-color="#923508"/></linearGradient>
+<linearGradient id="gold" x1="0.1" y1="0.1" x2="0.35" y2="1"><stop offset="0.000" stop-color="#fff996"/><stop offset="0.333" stop-color="#ffc338"/><stop offset="0.667" stop-color="#d8730d"/><stop offset="1.000" stop-color="#a13907"/></linearGradient>
+<linearGradient id="bronze" x1="0.16" y1="0.02" x2="0.69" y2="0.97"><stop offset="0.000" stop-color="#ffe073"/><stop offset="0.333" stop-color="#ec8c2f"/><stop offset="0.667" stop-color="#c65414"/><stop offset="1.000" stop-color="#853416"/></linearGradient>
+<linearGradient id="oak" x1="0.1" y1="0.07" x2="0.45" y2="0.98"><stop offset="0.000" stop-color="#ffbf57"/><stop offset="0.333" stop-color="#ce6417"/><stop offset="0.667" stop-color="#884020"/><stop offset="1.000" stop-color="#542310"/></linearGradient>
+</defs>
+<path d="M45 31 L45 6 Q56 2 65 8 Q72 12 82 7 L77 27 Q69 30 62 25 Q55 21 51 24 L51 31 Z" fill="url(#indigo)" stroke="#261a32" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M52 10 Q60 10 70 15" fill="none" stroke="#6cdffc" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M13 44 L82 44 L86 82 L8 82 Z" fill="url(#wood)" stroke="#421d10" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M16 54 L80 54 L81 77 L14 77 Z" fill="#46151b"/>
+<path d="M5 51 L15 38 L8 30 Q24 32 33 23 L61 23 Q71 31 87 29 L81 38 L91 51 Z" fill="url(#reed)" stroke="#421d10" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M13 46 L19 37 L77 36 L85 46 Z" fill="#b5470e"/>
+<path d="M21 34 L65 31 M20 42 L26 42 M64 41 L76 40" fill="none" stroke="#ffd561" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M14 54 L26 54 L25 75 L15 75 Z M69 54 L81 54 L82 75 L70 75 Z" fill="url(#gold)" stroke="#421d10" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M30 50 L64 50 L65 80 L29 80 Z" fill="url(#indigo)" stroke="#421d10" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M39 59 L56 59 L56 81 L39 81 Z" fill="#291326"/>
+<path d="M19 54 L47 25 L76 54 Z" fill="url(#bronze)" stroke="#421d10" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M34 49 L47 36 L60 49 Z" fill="#631e0a"/>
+<ellipse cx="47" cy="45" rx="4.2" ry="4.2" fill="#ffec81"/>
+<path d="M10 78 L85 78 L89 88 L7 88 Z" fill="url(#oak)" stroke="#421d10" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M14 80 L75 80 M21 57 L20 69 M74 57 L75 69" fill="none" stroke="#fff697" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

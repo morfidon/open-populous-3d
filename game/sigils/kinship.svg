@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="copper" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#ffd193"/><stop offset="0.333" stop-color="#dc8c4d"/><stop offset="0.667" stop-color="#aa4f27"/><stop offset="1.000" stop-color="#6d2921"/></linearGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#c5feff"/><stop offset="0.333" stop-color="#75dffe"/><stop offset="0.667" stop-color="#358ce8"/><stop offset="1.000" stop-color="#143d9d"/></linearGradient>
+<linearGradient id="scarlet" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#ff8453"/><stop offset="0.333" stop-color="#fc4135"/><stop offset="0.667" stop-color="#ca1731"/><stop offset="1.000" stop-color="#86102d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff593"/><stop offset="0.333" stop-color="#ffcd37"/><stop offset="0.667" stop-color="#f9980c"/><stop offset="1.000" stop-color="#de4707"/></linearGradient>
+</defs>
+<path d="M7 39 L22 25 L34 34 L50 30 L75 52 L71 62 Q71 68 64 68 Q63 75 55 74 Q54 80 46 78 L20 61 Z" fill="url(#copper)" stroke="#3f2021" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M75 26 L64 35 Q56 33 51 30 Q44 29 40 33 L29 45 C23 51 34 56 41 50 L47 45 L68 64 L87 46 Z" fill="#df9455" stroke="#5a281d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M38 40 L43 34 L51 34 L61 39 L51 37 L46 40 L36 48 L31 48 Z" fill="#fbd7a4"/>
+<path d="M56 59 L65 67 M48 65 L57 73" fill="none" stroke="#7d331e" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 60 Q22 50 31 54 Q38 53 40 59 Q47 56 48 64 Q55 65 51 72 L43 81 Q36 85 34 78 Q26 79 25 72 Q19 71 20 60 Z" fill="url(#copper)" stroke="#541e21" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M26 70 L34 59 M35 76 L44 64" fill="none" stroke="#763820" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M23 63 Q24 55 30 57 L27 58 Z M37 64 L41 60 L45 62 Z" fill="#f7b976"/>
+<path d="M3 39 L20 17 L35 30 L17 55 Z" fill="url(#mist)" stroke="#34192d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M62 30 L77 17 L93 39 L79 54 Z" fill="url(#scarlet)" stroke="#42172c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M9 39 L21 23 L24 25 L13 41 Z M71 29 L77 23 L87 37 L78 29 Z" fill="#fffbbc"/>
+<path d="M49 4 L53 13 L62 16 L53 19 L49 28 L45 20 L36 16 L45 13 Z" fill="url(#gold)" stroke="#682317" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

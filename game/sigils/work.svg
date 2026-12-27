@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="jade" x1="0.35" y1="0" x2="0.72" y2="0.91"><stop offset="0.000" stop-color="#aeff85"/><stop offset="0.333" stop-color="#36df88"/><stop offset="0.667" stop-color="#01865c"/><stop offset="1.000" stop-color="#024d44"/></linearGradient>
+<linearGradient id="indigo" x1="0.16" y1="0.06" x2="0.65" y2="0.92"><stop offset="0.000" stop-color="#57e0ff"/><stop offset="0.333" stop-color="#137cde"/><stop offset="0.667" stop-color="#0848b0"/><stop offset="1.000" stop-color="#112863"/></linearGradient>
+<linearGradient id="bronze" x1="0.16" y1="0.02" x2="0.69" y2="0.97"><stop offset="0.000" stop-color="#ffe073"/><stop offset="0.333" stop-color="#ec8c2f"/><stop offset="0.667" stop-color="#c65414"/><stop offset="1.000" stop-color="#853416"/></linearGradient>
+</defs>
+<path d="M9 49 Q7 16 42 9 Q58 6 72 18 L81 9 L85 36 L56 34 L64 25 Q55 17 42 21 Q22 24 20 48 Z" fill="url(#jade)" stroke="#19322a" stroke-width="4.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87 47 Q88 80 54 87 Q38 90 24 78 L15 87 L11 60 L40 62 L32 71 Q40 78 54 75 Q74 72 76 48 Z" fill="url(#jade)" stroke="#19322a" stroke-width="4.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M17 33 Q24 14 46 14 M73 70 Q64 81 49 81" fill="none" stroke="#c7ff9a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M30 59 Q29 49 40 46 L49 46 L57 52 L58 63 L47 67 L42 58 Z" fill="url(#indigo)" stroke="#261a32" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="42" cy="38" rx="10" ry="10.5" fill="url(#bronze)" stroke="#421d10" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M51 67 L53 57 Q59 50 65 54 L69 59 Q61 67 51 67 Z" fill="url(#indigo)" stroke="#261a32" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="61" cy="45" rx="8" ry="8.5" fill="url(#bronze)" stroke="#421d10" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M35 37 Q43 33 49 36 M55 44 Q61 40 66 44" fill="none" stroke="#ffd670" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

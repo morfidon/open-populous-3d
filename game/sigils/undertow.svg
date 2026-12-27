@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#bffeff"/><stop offset="0.333" stop-color="#30cfff"/><stop offset="0.667" stop-color="#0076ce"/><stop offset="1.000" stop-color="#103493"/></linearGradient>
+<linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#ffb045"/><stop offset="0.333" stop-color="#c56d32"/><stop offset="0.667" stop-color="#743729"/><stop offset="1.000" stop-color="#42223a"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#cbf857"/><stop offset="0.333" stop-color="#67d12a"/><stop offset="0.667" stop-color="#21a141"/><stop offset="1.000" stop-color="#0c593f"/></linearGradient>
+<linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#d2ffff"/><stop offset="0.333" stop-color="#63dbff"/><stop offset="0.667" stop-color="#1595f9"/><stop offset="1.000" stop-color="#1544b9"/></linearGradient>
+</defs>
+<path d="M9 49 L41 42 L81 43 L80 60 L69 76 L44 83 L15 70 Z" fill="url(#earth)" stroke="#40202b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M18 45 L40 35 L61 38 L80 48 L76 52 L67 55 L58 53 L51 57 L38 54 L25 54 Z" fill="url(#grass)" stroke="#3e2d17" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M22 55 L41 58 L44 65 L27 61 Z M52 58 L71 56 L56 61 Z" fill="#ffbd53"/>
+<path d="M39 5 L57 5 L57 26 L71 26 L48 50 L25 26 L39 26 Z" fill="url(#blue)" stroke="#221b40" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M43 9 L53 9 L47 14 L47 31 L37 31 L47 42 L34 29 L43 29 Z" fill="#efffff"/>
+<path d="M5 60 C1 37 15 24 28 37 Q19 35 20 45 C23 55 31 52 33 60 Q41 61 47 69 C57 55 72 61 74 47 Q76 36 65 41 C79 21 97 40 89 61 L92 67 Q83 81 63 77 L68 82 Q54 81 47 90 Q43 79 25 82 L29 78 Q9 80 5 69 L13 71 Z" fill="url(#sea)" stroke="#1b2342" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M9 49 Q12 34 21 35 Q12 43 23 54 Q14 53 13 48 L10 54 Z M67 58 Q84 48 73 37 Q85 34 86 51 Q83 46 82 48 Q80 57 67 58 Z" fill="#edffff"/>
+<path d="M13 56 Q24 66 29 62 Q38 63 48 73 Q59 60 77 61 L72 65 L83 61 Q74 69 60 68 L48 83 Q39 70 27 70 L30 67 Q20 69 13 56 Z" fill="#71e8ff"/>
+<path d="M17 74 Q25 78 36 74 M62 74 Q76 76 85 68" fill="none" stroke="#0375cd" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,11 @@
+.godot/
+build/
+*.dll
+*.so
+*.dylib
+*.obj
+*.exp
+*.lib
+*.pdb
+*.tmp
+*.TMP

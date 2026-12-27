@@ -1,0 +1,9 @@
+[configuration]
+entry_symbol = "army_kernel_init"
+compatibility_minimum = "4.8"
+reloadable = false
+
+[libraries]
+windows.x86_64 = "res://native/army.windows.x86_64.dll"
+linux.x86_64 = "res://native/libarmy.linux.x86_64.so"
+macos = "res://native/libarmy.macos.universal.dylib"

@@ -1,0 +1,2414 @@
+[
+ {
+  "id": "wonv1",
+  "scene": "end_m01",
+  "speaker": "narrator",
+  "text": "I waited for a third light. It came late, just as it always had. Somewhere across the water, he was alive."
+ },
+ {
+  "id": "wonv2",
+  "scene": "end_m02",
+  "speaker": "narrator",
+  "text": "She put a small shell in my hand. My brother had cut two windows in it, so a little crab could look out."
+ },
+ {
+  "id": "wonv3",
+  "scene": "end_m03",
+  "speaker": "narrator",
+  "text": "A length of blue sailcloth flew from the hill. Someone had sewn a trail of three white houses along its hem."
+ },
+ {
+  "id": "wonv4",
+  "scene": "end_m04",
+  "speaker": "narrator",
+  "text": "Three families sat down to supper together. The youngest drew a map in the ashes. At its edge, she drew a boat."
+ },
+ {
+  "id": "wonv5",
+  "scene": "end_m05",
+  "speaker": "narrator",
+  "text": "I found his name scratched inside a hollow mast. Underneath, an arrow pointed straight up into the clouds."
+ },
+ {
+  "id": "wonv6",
+  "scene": "end_m06",
+  "speaker": "narrator",
+  "text": "Beyond the lookouts, a valley full of lanterns. Two blinked together. I held my breath. The third was late."
+ },
+ {
+  "id": "wonv7",
+  "scene": "end_m07",
+  "speaker": "narrator",
+  "text": "She'd called him her son for seven winters. That was the first time I wondered what home might mean to him."
+ },
+ {
+  "id": "wonv8",
+  "scene": "end_m08",
+  "speaker": "narrator",
+  "text": "The fishermen unfurled their sails. Every one bore three lanterns. My brother had taught a whole valley our signal."
+ },
+ {
+  "id": "wonv9",
+  "scene": "end_m09",
+  "speaker": "narrator",
+  "text": "I said, I've come to take you home. He looked at the people who'd saved him, and said, I am home."
+ },
+ {
+  "id": "wonv10",
+  "scene": "end_m10",
+  "speaker": "narrator",
+  "text": "He tied the last knot in seconds. He still waited, just so I'd know. And for the first time in seven winters, we watched the third lantern rise together."
+ },
+ {
+  "id": "wontide",
+  "scene": "end_long",
+  "speaker": "Narrator",
+  "text": "The tide is ours. Our empire grows."
+ },
+ {
+  "id": "wontwin",
+  "scene": "end_twin",
+  "speaker": "Narrator",
+  "text": "Both beacons are lit. Our people have safe passage."
+ },
+ {
+  "id": "p_1",
+  "scene": "prologue",
+  "speaker": "The boy",
+  "text": "Two for you and one for me! And don't go in till you've seen it!"
+ },
+ {
+  "id": "p_2",
+  "scene": "prologue",
+  "speaker": "The boy",
+  "text": "Hang on! I've nearly got it!"
+ },
+ {
+  "id": "p_3",
+  "scene": "prologue",
+  "speaker": "The boy",
+  "text": "I've got it now."
+ },
+ {
+  "id": "o1_1",
+  "scene": "open_m01",
+  "speaker": "narrator",
+  "text": "Seven winters ago the mountain split. My little brother went out in a boat, and I stood on the shore holding his shoes."
+ },
+ {
+  "id": "o1_2",
+  "scene": "open_m01",
+  "speaker": "Lamp keeper",
+  "text": "You've left a lamp burning in there."
+ },
+ {
+  "id": "o1_3",
+  "scene": "open_m01",
+  "speaker": "narrator",
+  "text": "Leave it."
+ },
+ {
+  "id": "o1_4",
+  "scene": "open_m01",
+  "speaker": "Lamp keeper",
+  "text": "Your mother would've had your hide."
+ },
+ {
+  "id": "o1_5",
+  "scene": "open_m01",
+  "speaker": "narrator",
+  "text": "Seven winters ago my little brother took the boat out."
+ },
+ {
+  "id": "o1_6",
+  "scene": "open_m01",
+  "speaker": "narrator",
+  "text": "Then the mountain split. And the lamps went out."
+ },
+ {
+  "id": "o1_7",
+  "scene": "open_m01",
+  "speaker": "narrator",
+  "text": "The sea gave me back his shoes."
+ },
+ {
+  "id": "o1_8",
+  "scene": "open_m01",
+  "speaker": "narrator",
+  "text": "Every winter I send up a light. Nobody has ever answered."
+ },
+ {
+  "id": "o1_9",
+  "scene": "open_m01",
+  "speaker": "narrator",
+  "text": "If he's alive, he'll be looking for the western beacon."
+ },
+ {
+  "id": "v1a",
+  "scene": "m01",
+  "speaker": "narrator",
+  "text": "Before you sail beyond the reef, light the beacon at West. If my brother's still out there, he'll answer."
+ },
+ {
+  "id": "v1b",
+  "scene": "m01",
+  "speaker": "narrator",
+  "text": "We used to count ships from Crown. Will you climb up there with me? I'd hate to miss his answer."
+ },
+ {
+  "id": "v1c",
+  "scene": "m01",
+  "speaker": "narrator",
+  "text": "A single light. He won't know it's us. Help the keeper get our three old lamps to the eastern headland."
+ },
+ {
+  "id": "v1d",
+  "scene": "m01",
+  "speaker": "narrator",
+  "text": "Those red sails followed the light. Keep the raiders away from the lamps while the keeper trims the wicks."
+ },
+ {
+  "id": "v1e",
+  "scene": "m01",
+  "speaker": "narrator",
+  "text": "Two lanterns together, then a third a little late. Gather round a watchfire at home. Let's send them up again."
+ },
+ {
+  "id": "m1_one",
+  "scene": "m01",
+  "speaker": "Lamp keeper",
+  "text": "One light's a bonfire. Two's a signal. What's he meant to make of one?"
+ },
+ {
+  "id": "m1_carry",
+  "scene": "m01",
+  "speaker": "Lamp keeper",
+  "text": "I'll take the lamps and you take the spear. We'd be no use the other way about."
+ },
+ {
+  "id": "m1_sails",
+  "scene": "m01",
+  "speaker": "Navigator",
+  "text": "They've seen it too. Two boats. Maybe three."
+ },
+ {
+  "id": "m1_third",
+  "scene": "m01",
+  "speaker": "Lamp keeper",
+  "text": "Shall I light the third while I'm down here?"
+ },
+ {
+  "id": "m1_his",
+  "scene": "m01",
+  "speaker": "narrator",
+  "text": "No. That one's his."
+ },
+ {
+  "id": "v1f",
+  "scene": "m01",
+  "speaker": "narrator",
+  "text": "They're ready. Let them go when you are, one and then the other. Then we just have to wait."
+ },
+ {
+  "id": "m1_big",
+  "scene": "m01",
+  "speaker": "Lamp keeper",
+  "text": "It's a big sea, lad."
+ },
+ {
+  "id": "m1_slow",
+  "scene": "m01",
+  "speaker": "narrator",
+  "text": "He's slow with the knot."
+ },
+ {
+  "id": "e1_1",
+  "scene": "end_m01",
+  "speaker": "Navigator",
+  "text": "Is that a ship?"
+ },
+ {
+  "id": "e1_2",
+  "scene": "end_m01",
+  "speaker": "narrator",
+  "text": "No. It's late. It's late, it's him!"
+ },
+ {
+  "id": "e1_3",
+  "scene": "end_m01",
+  "speaker": "Lamp keeper",
+  "text": "Well. You'd better pack."
+ },
+ {
+  "id": "o2_1",
+  "scene": "open_m02",
+  "speaker": "Mother",
+  "text": "One. Two. Three. Four. Five. Six."
+ },
+ {
+  "id": "o2_2",
+  "scene": "open_m02",
+  "speaker": "narrator",
+  "text": "A boat followed our lights into the bay. The family aboard had seen a young man mending nets across the narrows."
+ },
+ {
+  "id": "v2a",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "There were six of them in that little boat. Let's give them somewhere dry to sleep. A new lodge will do."
+ },
+ {
+  "id": "v2b",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "Their mother asked me who would watch the shore. We need another Guardian."
+ },
+ {
+  "id": "v2c",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "The ferryman saw where my brother landed. Lift the road to him out of the tide with Upwell."
+ },
+ {
+  "id": "v2d",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "See the oar carved in the eastern stones? That's where the ferryman lands. Light his beacon."
+ },
+ {
+  "id": "v2e",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "His boat is halfway across. Hold the bank at East until the last of the red sails has gone."
+ },
+ {
+  "id": "v2f",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "The ferryman saw the boy with the nets. Walk him round to Reach. His daughter has something to show us."
+ },
+ {
+  "id": "v2g",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "His little girl is waiting in the reeds. Make a watchfire at Reach so she can find us."
+ },
+ {
+  "id": "m2_name1",
+  "scene": "m02",
+  "speaker": "Mother",
+  "text": "What do they call him, your brother?"
+ },
+ {
+  "id": "m2_name2",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "He'd be eighteen now."
+ },
+ {
+  "id": "m2_name3",
+  "scene": "m02",
+  "speaker": "Mother",
+  "text": "That's not what I asked."
+ },
+ {
+  "id": "v2h",
+  "scene": "m02",
+  "speaker": "Mother",
+  "text": "There were seven. I've been saying six so the others wouldn't look at the water. She's out there on that rock."
+ },
+ {
+  "id": "m2_run",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "That road won't stay up long. Run!"
+ },
+ {
+  "id": "m2_eyes",
+  "scene": "m02",
+  "speaker": "Small girl",
+  "text": "I kept my eyes shut. Is that all right?"
+ },
+ {
+  "id": "m2_right",
+  "scene": "m02",
+  "speaker": "Mother",
+  "text": "That was exactly right."
+ },
+ {
+  "id": "m2_bit",
+  "scene": "m02",
+  "speaker": "Ferryman",
+  "text": "I've got her! She's fine. She bit me!"
+ },
+ {
+  "id": "m2_tide",
+  "scene": "m02",
+  "speaker": "Navigator",
+  "text": "The sea's coming back. Get off that road, it won't care whose side you're on!"
+ },
+ {
+  "id": "m2_shut",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "Well. That's the door shut."
+ },
+ {
+  "id": "m2_lamp1",
+  "scene": "m02",
+  "speaker": "Ferryman",
+  "text": "He wouldn't take money for the nets. He took a lamp. It was broken."
+ },
+ {
+  "id": "m2_lamp2",
+  "scene": "m02",
+  "speaker": "narrator",
+  "text": "He'd have mended it."
+ },
+ {
+  "id": "m2_lamp3",
+  "scene": "m02",
+  "speaker": "Ferryman",
+  "text": "He had, by the time I'd tied up."
+ },
+ {
+  "id": "e2_1",
+  "scene": "end_m02",
+  "speaker": "Ferryman's daughter",
+  "text": "He said everybody wants to see out."
+ },
+ {
+  "id": "e2_2",
+  "scene": "end_m02",
+  "speaker": "Mother",
+  "text": "Five. Six. Seven."
+ },
+ {
+  "id": "o3_1",
+  "scene": "open_m03",
+  "speaker": "narrator",
+  "text": "My brother had shown the fishing boats a way past the red fleet. Now the soldiers were hunting anyone who knew the way."
+ },
+ {
+  "id": "o3_2",
+  "scene": "open_m03",
+  "speaker": "Navigator",
+  "text": "Listen. Under the wind."
+ },
+ {
+  "id": "o3_3",
+  "scene": "open_m03",
+  "speaker": "Navigator",
+  "text": "It hasn't stopped all night."
+ },
+ {
+  "id": "v3a",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "The girl drew red sails in the sand. More were coming. Give our bowyer a hall to train the watch."
+ },
+ {
+  "id": "v3b",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "From the beach we won't see them until they land. Raise a lookout above the roofs."
+ },
+ {
+  "id": "v3c",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "A red sail could slip past us in the dark. Give one of our Archers the first watch in the lookout."
+ },
+ {
+  "id": "v3d",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "The watch has seen them. Keep our village standing while the families leave the beach."
+ },
+ {
+  "id": "v3g",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "I knew that blue. It was cut from our boat. Help her fly it from Crown, where my brother might see it."
+ },
+ {
+  "id": "v3h",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "They're climbing the hill to take the flag down. Keep them off Crown. Someone out at sea needs to see it."
+ },
+ {
+  "id": "v3i",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "The wind has dropped. By a watchfire on Crown we might read the stitching on that sail."
+ },
+ {
+  "id": "v3k",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "The tower can't see round the headland. Have two of ours walk the ridge until morning, there and back. All they have to do is shout."
+ },
+ {
+  "id": "m3_oars",
+  "scene": "m03",
+  "speaker": "Navigator",
+  "text": "I can't see a thing. I can hear oars."
+ },
+ {
+  "id": "m3_flash",
+  "scene": "m03",
+  "speaker": "Navigator",
+  "text": "There! Did you see them? When it flashed?"
+ },
+ {
+  "id": "m3_gap",
+  "scene": "m03",
+  "speaker": "Navigator",
+  "text": "There are nine boats out past the reef with no idea where the gap is. While that flag's up they can find it. So can everybody else."
+ },
+ {
+  "id": "m3_down",
+  "scene": "m03",
+  "speaker": "Navigator",
+  "text": "We can drop it and get our breath back. They'll wait for us. Not all night, though."
+ },
+ {
+  "id": "m3_six",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "That's six through. Three more. Come on, come on."
+ },
+ {
+  "id": "m3_nine",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "That's the last of them."
+ },
+ {
+  "id": "m3_turned",
+  "scene": "m03",
+  "speaker": "narrator",
+  "text": "One's turning back. We were too long."
+ },
+ {
+  "id": "b3_1",
+  "scene": "mid_m03_blue",
+  "speaker": "Sailmaker",
+  "text": "Don't touch it. Your hands are wet."
+ },
+ {
+  "id": "b3_2",
+  "scene": "mid_m03_blue",
+  "speaker": "narrator",
+  "text": "That patch. Who did that patch?"
+ },
+ {
+  "id": "b3_3",
+  "scene": "mid_m03_blue",
+  "speaker": "Sailmaker",
+  "text": "Somebody in a hurry."
+ },
+ {
+  "id": "b3_4",
+  "scene": "mid_m03_blue",
+  "speaker": "narrator",
+  "text": "I told him it would hold."
+ },
+ {
+  "id": "e3_1",
+  "scene": "end_m03",
+  "speaker": "Sailmaker",
+  "text": "It did, you know. Hold. Everything round it tore."
+ },
+ {
+  "id": "o4_1",
+  "scene": "open_m04",
+  "speaker": "narrator",
+  "text": "The three white houses sewn into the sail were camps, one for each family that fled the wreck. The red fleet had seen our flag."
+ },
+ {
+  "id": "o4_2",
+  "scene": "open_m04",
+  "speaker": "Navigator",
+  "text": "One of those fires is going out."
+ },
+ {
+  "id": "v4a",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "The first white shelters are hidden in a grove. Let's find the families before the soldiers do."
+ },
+ {
+  "id": "v4i",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "All three families are here. One last band of raiders came ashore behind us. Protect the camp."
+ },
+ {
+  "id": "v4j",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "We can put our bows down now. Let's light a watchfire at Reach and hear the little one's story."
+ },
+ {
+  "id": "v4d",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "Everyone's safe here. A second family left footprints along the southern shore. Follow them."
+ },
+ {
+  "id": "v4g",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "Someone is waving a white shirt on the far ridge. There's still a family up there."
+ },
+ {
+  "id": "v4u",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "Three families, and we've got one spare corner. Make one of the lodges bigger, would you? I'm not bringing people in out of this to show them a floor."
+ },
+ {
+  "id": "m4_carp1",
+  "scene": "m04",
+  "speaker": "Carpenter",
+  "text": "I built her. Your boat. I go over it every night, and she was sound."
+ },
+ {
+  "id": "m4_carp2",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "I know she was."
+ },
+ {
+  "id": "m4_net1",
+  "scene": "m04",
+  "speaker": "Net maker",
+  "text": "He can't be moved. He's burning up. I've put snow on him, I don't know what else you do."
+ },
+ {
+  "id": "m4_net2",
+  "scene": "m04",
+  "speaker": "Net maker",
+  "text": "Quickest hands on this coast, your brother. I showed him one knot and he showed me four."
+ },
+ {
+  "id": "m4_net3",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "Quick? My brother?"
+ },
+ {
+  "id": "m4_pim1",
+  "scene": "m04",
+  "speaker": "Pim",
+  "text": "I can't come. Jory said wait here. He said he'd be right behind me."
+ },
+ {
+  "id": "m4_pim2",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "When was that?"
+ },
+ {
+  "id": "m4_pim3",
+  "scene": "m04",
+  "speaker": "Pim",
+  "text": "It was light."
+ },
+ {
+  "id": "m4_cold",
+  "scene": "m04",
+  "speaker": "Navigator",
+  "text": "The fire's cold. They've started walking. Those are bare feet."
+ },
+ {
+  "id": "v4k",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "He was leading them away from her. He'll have left a track. Bring a light and keep close, I don't like the sound of that wood."
+ },
+ {
+  "id": "m4_clue1",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "A mitten. It's inside out."
+ },
+ {
+  "id": "m4_clue2",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "His torch. Burnt right down to the hand."
+ },
+ {
+  "id": "m4_clue3",
+  "scene": "m04",
+  "speaker": "Navigator",
+  "text": "Those aren't his. Those are on top of his."
+ },
+ {
+  "id": "m4_jory1",
+  "scene": "m04",
+  "speaker": "Jory",
+  "text": "Is she still there? I told her to stay put."
+ },
+ {
+  "id": "m4_jory2",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "She stayed put."
+ },
+ {
+  "id": "v4l",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "It's a long way down for short legs. Light fires ahead of us, and we'll walk from one to the next."
+ },
+ {
+  "id": "m4_walk1",
+  "scene": "m04",
+  "speaker": "Pim",
+  "text": "Did somebody tell you to wait, once?"
+ },
+ {
+  "id": "m4_walk2",
+  "scene": "m04",
+  "speaker": "narrator",
+  "text": "No. I was the one who said it."
+ },
+ {
+  "id": "m4_walk3",
+  "scene": "m04",
+  "speaker": "Pim",
+  "text": "Did you go back?"
+ },
+ {
+  "id": "m4_walk4",
+  "scene": "m04",
+  "speaker": "Navigator",
+  "text": "Next fire. Come on, you two."
+ },
+ {
+  "id": "e4_1",
+  "scene": "end_m04",
+  "speaker": "Pim",
+  "text": "That's the beach. That's the rock like a tooth. And that's the boat."
+ },
+ {
+  "id": "e4_2",
+  "scene": "end_m04",
+  "speaker": "Carpenter",
+  "text": "I know that bay."
+ },
+ {
+  "id": "e4_3",
+  "scene": "end_m04",
+  "speaker": "narrator",
+  "text": "Who's that, in the boat?"
+ },
+ {
+  "id": "e4_4",
+  "scene": "end_m04",
+  "speaker": "Pim",
+  "text": "The boy who told us which way to run."
+ },
+ {
+  "id": "o5_1",
+  "scene": "open_m05",
+  "speaker": "narrator",
+  "text": "The youngest drew the coast in the ashes. The carpenter knew the shape of that bay. It was where our boat had run aground."
+ },
+ {
+  "id": "o5_2",
+  "scene": "open_m05",
+  "speaker": "Pim",
+  "text": "You can take my lamp. You have to bring it back, though."
+ },
+ {
+  "id": "v5a",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "The carpenter recognised the island in her drawing. He'll build us a skiff to follow my brother across."
+ },
+ {
+  "id": "v5b",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "It takes eight hands to lift a fishing boat off the rocks. Ferry eight of us to Reach. His boat might be there."
+ },
+ {
+  "id": "v5c",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "They're ashore. Light the beacon at Reach so our next boat can find the channel."
+ },
+ {
+  "id": "v5e",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "Only one pilot saw where our boat ran aground. Drive the soldiers from his doorstep at East."
+ },
+ {
+  "id": "v5f",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "The pilot remembers a boy who could mend nets. He'll take us inland to the wrecks at Crown."
+ },
+ {
+  "id": "v5g",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "The wreckers have come to burn what little is left. Hold this ground. One of those boats was ours."
+ },
+ {
+  "id": "v5h",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "The mast rattles when I turn it. Help the pilot carry it to Reach. My brother used to hide things inside."
+ },
+ {
+  "id": "v5r",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "The girl who drew our map is waiting across the strait. Take the mast home to her by skiff."
+ },
+ {
+  "id": "v5i",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "There are scratches inside the wood. Light a watchfire on the beach. I know that handwriting."
+ },
+ {
+  "id": "v5j",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "That's her. Same length. Get a rope round her, eight of us, and pull when the swell lifts."
+ },
+ {
+  "id": "m5_wrong1",
+  "scene": "m05",
+  "speaker": "Carpenter",
+  "text": "That's not her."
+ },
+ {
+  "id": "m5_wrong2",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "No."
+ },
+ {
+  "id": "m5_wrong3",
+  "scene": "m05",
+  "speaker": "Carpenter",
+  "text": "I don't know this one. I'm sorry."
+ },
+ {
+  "id": "v5k",
+  "scene": "m05",
+  "speaker": "Pilot",
+  "text": "There's something up here you'd better see before you go poking about. Just you."
+ },
+ {
+  "id": "m5_help",
+  "scene": "m05",
+  "speaker": "Voice in the wreck",
+  "text": "There's three of us under here! The hatch is stuck! Is anybody there?"
+ },
+ {
+  "id": "m5_choose",
+  "scene": "m05",
+  "speaker": "Pilot",
+  "text": "That one's your boat. And there's men in the other."
+ },
+ {
+  "id": "m5_drown",
+  "scene": "m05",
+  "speaker": "Navigator",
+  "text": "I can put out one before the other gets away from me. Which?"
+ },
+ {
+  "id": "m5_crew",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "It's wood. Get them out."
+ },
+ {
+  "id": "m5_hands",
+  "scene": "m05",
+  "speaker": "Pilot",
+  "text": "I've got them, they're out, they're all out. Don't look at my hands."
+ },
+ {
+  "id": "m5_both",
+  "scene": "m05",
+  "speaker": "Fisherman",
+  "text": "Did you get your boat?"
+ },
+ {
+  "id": "m5_both2",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "We got our boat."
+ },
+ {
+  "id": "m5_cutter",
+  "scene": "m05",
+  "speaker": "Navigator",
+  "text": "There's a cutter behind us. They're steering by our lamp."
+ },
+ {
+  "id": "m5_shade",
+  "scene": "m05",
+  "speaker": "Navigator",
+  "text": "We can shade it and feel our way in. Or leave it burning and row. I can't tell you which."
+ },
+ {
+  "id": "m5_leave",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "Leave it lit. I'd sooner row."
+ },
+ {
+  "id": "m5_dark",
+  "scene": "m05",
+  "speaker": "narrator",
+  "text": "Only till we're round the point."
+ },
+ {
+  "id": "m5_pan",
+  "scene": "m05",
+  "speaker": "Pim",
+  "text": "This way! I'm being a bell!"
+ },
+ {
+  "id": "c5_1",
+  "scene": "mid_m05_coat",
+  "speaker": "Pilot",
+  "text": "That first morning there was a boy's coat on the rocks. No boy in it. I couldn't just leave it there."
+ },
+ {
+  "id": "c5_2",
+  "scene": "mid_m05_coat",
+  "speaker": "narrator",
+  "text": "That's the wrong button. I sewed that on."
+ },
+ {
+  "id": "c5_3",
+  "scene": "mid_m05_coat",
+  "speaker": "Pilot",
+  "text": "I say good night to it. I don't know why I'm telling you that."
+ },
+ {
+  "id": "c5_4",
+  "scene": "mid_m05_coat",
+  "speaker": "narrator",
+  "text": "I had two lamps lit for him. Up on the post."
+ },
+ {
+  "id": "c5_5",
+  "scene": "mid_m05_coat",
+  "speaker": "narrator",
+  "text": "I put them out."
+ },
+ {
+  "id": "c5_6",
+  "scene": "mid_m05_coat",
+  "speaker": "Pilot",
+  "text": "It was a bad night."
+ },
+ {
+  "id": "c5_7",
+  "scene": "mid_m05_coat",
+  "speaker": "narrator",
+  "text": "He was still out there."
+ },
+ {
+  "id": "e5_1",
+  "scene": "end_m05",
+  "speaker": "Pim",
+  "text": "There's writing in it. What does it say?"
+ },
+ {
+  "id": "e5_2",
+  "scene": "end_m05",
+  "speaker": "Navigator",
+  "text": "You can say it."
+ },
+ {
+  "id": "e5_3",
+  "scene": "end_m05",
+  "speaker": "narrator",
+  "text": "Not yet."
+ },
+ {
+  "id": "e5_burnt",
+  "scene": "end_m05",
+  "speaker": "narrator",
+  "text": "The fire had taken his name. It had left me an arrow, pointing straight up into the clouds."
+ },
+ {
+  "id": "o6_1",
+  "scene": "open_m06",
+  "speaker": "narrator",
+  "text": "He had carved an arrow inside the mast. It pointed straight up at the stone on Crown, above a sheer wall of rock."
+ },
+ {
+  "id": "o6_2",
+  "scene": "open_m06",
+  "speaker": "Navigator",
+  "text": "Two seats."
+ },
+ {
+  "id": "o6_3",
+  "scene": "open_m06",
+  "speaker": "narrator",
+  "text": "You're the one who can read stones."
+ },
+ {
+  "id": "v6a",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "He wanted us to read the stone above the clouds. We'll need a balloon to carry two of us up to Crown."
+ },
+ {
+  "id": "v6b",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "The stone is covered in little sails. Wake the beacon at Crown so we can see which way they point."
+ },
+ {
+  "id": "v6c",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "From up here we can see the fleet heading for our village. Keep the hearth safe down below."
+ },
+ {
+  "id": "v6h",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "Those lookouts signal every time someone tries to cross. Bring them down. Let the valley open again."
+ },
+ {
+  "id": "v6f",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "She read the winds for my brother's boat. Walk with her to East. She knows which valley he sailed into."
+ },
+ {
+  "id": "v6i",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "She says he lights a lamp every evening. Come back to West with her. We might still see it."
+ },
+ {
+  "id": "m6_shout",
+  "scene": "m06",
+  "speaker": "Navigator",
+  "text": "They can't see those boats from down there. We can. Shout!"
+ },
+ {
+  "id": "v6n",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "There's red cloth drying on the rocks behind their lookouts. Somebody with a straight face could walk right through. Can we dye a coat to match?"
+ },
+ {
+  "id": "m6_even",
+  "scene": "m06",
+  "speaker": "Turncoat",
+  "text": "Evening. Evening. They said evening back."
+ },
+ {
+  "id": "m6_alarm",
+  "scene": "m06",
+  "speaker": "Navigator",
+  "text": "That's torn it. They've lit the warning fire."
+ },
+ {
+  "id": "m6_quiet",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "Not one shout. Remind me never to play cards with that one."
+ },
+ {
+  "id": "m6_wind1",
+  "scene": "m06",
+  "speaker": "Wind reader",
+  "text": "Every spring he asked me which way the wind would be for going home. I always told him. He never went."
+ },
+ {
+  "id": "m6_wind2",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "Why not?"
+ },
+ {
+  "id": "m6_wind3",
+  "scene": "m06",
+  "speaker": "Wind reader",
+  "text": "There was always somebody in trouble."
+ },
+ {
+  "id": "m6_still",
+  "scene": "m06",
+  "speaker": "Navigator",
+  "text": "Down. Nobody breathe."
+ },
+ {
+  "id": "m6_told1",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "You should have told me."
+ },
+ {
+  "id": "m6_told2",
+  "scene": "m06",
+  "speaker": "Navigator",
+  "text": "I know."
+ },
+ {
+  "id": "m6_told3",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "I would have swum for it."
+ },
+ {
+  "id": "v6j",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "I can almost make out the roofs. Get a fire going. Only a small one."
+ },
+ {
+  "id": "v6l",
+  "scene": "m06",
+  "speaker": "narrator",
+  "text": "Same as before. One, and then the other. I might have to hold on to something."
+ },
+ {
+  "id": "t6_1",
+  "scene": "mid_m06_third",
+  "speaker": "Navigator",
+  "text": "No wind. We'll have to sit it out."
+ },
+ {
+  "id": "t6_2",
+  "scene": "mid_m06_third",
+  "speaker": "Navigator",
+  "text": "There was a third light."
+ },
+ {
+  "id": "t6_3",
+  "scene": "mid_m06_third",
+  "speaker": "narrator",
+  "text": "What?"
+ },
+ {
+  "id": "t6_4",
+  "scene": "mid_m06_third",
+  "speaker": "Navigator",
+  "text": "That night. I had you by the collar, and I looked back, and there was a third light. And I told you there was nothing there."
+ },
+ {
+  "id": "t6_5",
+  "scene": "mid_m06_third",
+  "speaker": "narrator",
+  "text": "Seven winters."
+ },
+ {
+  "id": "t6_6",
+  "scene": "mid_m06_third",
+  "speaker": "Navigator",
+  "text": "You'd have swum for it."
+ },
+ {
+  "id": "t6_7",
+  "scene": "mid_m06_third",
+  "speaker": "narrator",
+  "text": "Yes."
+ },
+ {
+  "id": "t6_8",
+  "scene": "mid_m06_third",
+  "speaker": "Navigator",
+  "text": "The sea was on fire. I'd have had neither of you."
+ },
+ {
+  "id": "e6_1",
+  "scene": "end_m06",
+  "speaker": "narrator",
+  "text": "There must be a hundred windows. How's he going to know which one's me?"
+ },
+ {
+  "id": "e6_2",
+  "scene": "end_m06",
+  "speaker": "Navigator",
+  "text": "No. Stand here. This time you stand here."
+ },
+ {
+  "id": "e6_3",
+  "scene": "end_m06",
+  "speaker": "narrator",
+  "text": "He's slow with the knot."
+ },
+ {
+  "id": "o7_1",
+  "scene": "open_m07",
+  "speaker": "narrator",
+  "text": "One boat followed another out of the valley. With winter closing in, whole families were sleeping on the water."
+ },
+ {
+  "id": "o7_2",
+  "scene": "open_m07",
+  "speaker": "Man in a boat",
+  "text": "Is this the house with the lights?"
+ },
+ {
+  "id": "o7_3",
+  "scene": "open_m07",
+  "speaker": "narrator",
+  "text": "It is. How many are you?"
+ },
+ {
+  "id": "v7a",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "That winter people slept in the boats for want of a bed. Make room for a family by enlarging a lodge."
+ },
+ {
+  "id": "v7b",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "When I opened the door, the whole beach was full of people. We'll need two more lodges."
+ },
+ {
+  "id": "v7d",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "Everyone's inside. No one has to sleep in a boat tonight. Protect the village."
+ },
+ {
+  "id": "v7e",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "A boat is turning in circles below West. Send four people down. I can only see one oar."
+ },
+ {
+  "id": "v7f",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "She called me by my brother's name. She can barely walk. Help her back to our hearth."
+ },
+ {
+  "id": "v7i",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "She told me how she'd pulled him from the waves. Walk with her to Reach. She'll show us where."
+ },
+ {
+  "id": "v7k",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "There's a story she only tells by the fire. Let's make one here, where she found him."
+ },
+ {
+  "id": "m7_stairs",
+  "scene": "m07",
+  "speaker": "Old man",
+  "text": "We'll take the one with the stairs. She likes a stair."
+ },
+ {
+  "id": "m7_stand",
+  "scene": "m07",
+  "speaker": "Tired woman",
+  "text": "We don't need beds. We can stand, if it's warm."
+ },
+ {
+  "id": "m7_open",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "Stop counting them. Just open the door."
+ },
+ {
+  "id": "m7_boy1",
+  "scene": "m07",
+  "speaker": "Boy in a red coat",
+  "text": "I haven't got a weapon. I haven't got an oar, even. I lost the oar."
+ },
+ {
+  "id": "m7_boy2",
+  "scene": "m07",
+  "speaker": "Navigator",
+  "text": "That's a red coat."
+ },
+ {
+  "id": "m7_boy3",
+  "scene": "m07",
+  "speaker": "Boy in a red coat",
+  "text": "It's my gran's. It's just warm."
+ },
+ {
+  "id": "m7_boyin",
+  "scene": "m07",
+  "speaker": "Boy in a red coat",
+  "text": "They won't come up the beach. They'll come over the ice. I'm not meant to say."
+ },
+ {
+  "id": "m7_boyout",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "Not here. There's shelter in the reeds."
+ },
+ {
+  "id": "m7_ice",
+  "scene": "m07",
+  "speaker": "Navigator",
+  "text": "The river's stopped. Listen. They're walking on it."
+ },
+ {
+  "id": "v7t",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "There's forty of them on that beach and not one fire. They can't sail in this. I won't have anyone freeze to death in front of my house. Put the bows down and light them a few."
+ },
+ {
+  "id": "m7_late1",
+  "scene": "m07",
+  "speaker": "Hanne",
+  "text": "He was late for his supper. So I took the boat out."
+ },
+ {
+  "id": "m7_late2",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "In this?"
+ },
+ {
+  "id": "m7_late3",
+  "scene": "m07",
+  "speaker": "Hanne",
+  "text": "It was very late."
+ },
+ {
+  "id": "m7_truce1",
+  "scene": "m07",
+  "speaker": "Red soldier",
+  "text": "What's this?"
+ },
+ {
+  "id": "m7_truce2",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "It's a fire. Sit down."
+ },
+ {
+  "id": "m7_truce3",
+  "scene": "m07",
+  "speaker": "Red soldier",
+  "text": "And in the morning?"
+ },
+ {
+  "id": "m7_truce4",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "In the morning you can go back to being a nuisance."
+ },
+ {
+  "id": "m7_drum1",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "What's it for? The drum?"
+ },
+ {
+  "id": "m7_drum2",
+  "scene": "m07",
+  "speaker": "Red soldier",
+  "text": "That's the old woman. She never stops. I never asked."
+ },
+ {
+  "id": "m7_broken",
+  "scene": "m07",
+  "speaker": "Navigator",
+  "text": "Somebody loosed. That's it, then. Everybody up!"
+ },
+ {
+  "id": "m7_plank",
+  "scene": "m07",
+  "speaker": "Hanne",
+  "text": "He'd got hold of a plank and he wouldn't let go of it. So I took the plank home as well. It's my doorstep."
+ },
+ {
+  "id": "m7_spring",
+  "scene": "m07",
+  "speaker": "Hanne",
+  "text": "He didn't talk till spring. Then he hung two lamps on my wall, and stood there a while, and hung one more."
+ },
+ {
+  "id": "m7_any",
+  "scene": "m07",
+  "speaker": "Hanne",
+  "text": "He does it every night. And if he sees two lights out there, anybody's, he answers. He says you never know."
+ },
+ {
+  "id": "m7_any2",
+  "scene": "m07",
+  "speaker": "narrator",
+  "text": "Anybody's."
+ },
+ {
+  "id": "h7_1",
+  "scene": "mid_m07_hanne",
+  "speaker": "Hanne",
+  "text": "Tam?"
+ },
+ {
+  "id": "h7_2",
+  "scene": "mid_m07_hanne",
+  "speaker": "Hanne",
+  "text": "No. Turn to the light."
+ },
+ {
+  "id": "h7_3",
+  "scene": "mid_m07_hanne",
+  "speaker": "Hanne",
+  "text": "You're the brother. You're dead."
+ },
+ {
+  "id": "h7_4",
+  "scene": "mid_m07_hanne",
+  "speaker": "narrator",
+  "text": "I'm not."
+ },
+ {
+  "id": "h7_5",
+  "scene": "mid_m07_hanne",
+  "speaker": "Hanne",
+  "text": "He saw your lamps go out. He was in the water, holding on, and he saw them go. One, and then the other."
+ },
+ {
+  "id": "h7_6",
+  "scene": "mid_m07_hanne",
+  "speaker": "Hanne",
+  "text": "I'm Hanne. You can say it back. People do."
+ },
+ {
+  "id": "h7_7",
+  "scene": "mid_m07_hanne",
+  "speaker": "narrator",
+  "text": "Hanne."
+ },
+ {
+  "id": "e7_1",
+  "scene": "end_m07",
+  "speaker": "Hanne",
+  "text": "My own boy went out by this door. That was before."
+ },
+ {
+  "id": "e7_2",
+  "scene": "end_m07",
+  "speaker": "Hanne",
+  "text": "Yours came in by that one."
+ },
+ {
+  "id": "e7_3",
+  "scene": "end_m07",
+  "speaker": "narrator",
+  "text": "It wasn't the mountain. The lamps. I put them out."
+ },
+ {
+  "id": "e7_4",
+  "scene": "end_m07",
+  "speaker": "Hanne",
+  "text": "Well. You'd better go and tell him, then."
+ },
+ {
+  "id": "e7_5",
+  "scene": "end_m07",
+  "speaker": "Hanne",
+  "text": "He never would keep those on."
+ },
+ {
+  "id": "o8_1",
+  "scene": "open_m08",
+  "speaker": "narrator",
+  "text": "The woman who saved him had left her neighbours' boats behind the blockade. I promised her we'd bring them back."
+ },
+ {
+  "id": "o8_2",
+  "scene": "open_m08",
+  "speaker": "Hanne",
+  "text": "Twelve boats. I'll know if it's eleven."
+ },
+ {
+  "id": "v8a",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "We promised to bring their fishing boats back. Start a skiff in the cove. It's a longer crossing this time."
+ },
+ {
+  "id": "v8b",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "A dozen boats lie empty at Reach. Ferry twelve of us across, one to bring each boat home."
+ },
+ {
+  "id": "v8d",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "The keeper can see the whole blockade from Crown. Walk up with him. He'll show us where to cross."
+ },
+ {
+  "id": "v8e",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "The bell is silent. Drive the soldiers from East so the keeper can warn the fishermen."
+ },
+ {
+  "id": "v8f",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "Those two red lodges house the men who seize the boats. Bring the lodges down before the fishermen sail."
+ },
+ {
+  "id": "v8g",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "The blockade has broken. Hold the channel at East until the boats are through."
+ },
+ {
+  "id": "v8i",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "The last boat is looking for a place to land. Show her a watchfire at Reach."
+ },
+ {
+  "id": "m8_fool1",
+  "scene": "m08",
+  "speaker": "Bell keeper",
+  "text": "There's an old fool over the water with three lamps. Is he still alive?"
+ },
+ {
+  "id": "m8_fool2",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "You know him?"
+ },
+ {
+  "id": "m8_fool3",
+  "scene": "m08",
+  "speaker": "Bell keeper",
+  "text": "He's my brother. We don't speak. He thinks boats want a light. Boats want a bell."
+ },
+ {
+  "id": "v8j",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "They've shut the crews up beside their own moorings. Three lots. Get them out, and let's not wake anybody."
+ },
+ {
+  "id": "m8_sent1",
+  "scene": "m08",
+  "speaker": "Fisherman",
+  "text": "Who sent you?"
+ },
+ {
+  "id": "m8_sent2",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "Hanne."
+ },
+ {
+  "id": "m8_sent3",
+  "scene": "m08",
+  "speaker": "Fisherman",
+  "text": "Oh, no. Is she angry?"
+ },
+ {
+  "id": "m8_alarm",
+  "scene": "m08",
+  "speaker": "Navigator",
+  "text": "They've found the empty cell. Quick, now."
+ },
+ {
+  "id": "v8k",
+  "scene": "m08",
+  "speaker": "Bell keeper",
+  "text": "I heard them coming in, that night, so I rang. That's what you do. I rang them straight onto the rocks. I've not touched it since."
+ },
+ {
+  "id": "m8_rope1",
+  "scene": "m08",
+  "speaker": "narrator",
+  "text": "We'll both hold it."
+ },
+ {
+  "id": "m8_rope2",
+  "scene": "m08",
+  "speaker": "Bell keeper",
+  "text": "I'm not ready."
+ },
+ {
+  "id": "m8_lock1",
+  "scene": "m08",
+  "speaker": "Navigator",
+  "text": "Wait. There's a light in that window. There's two."
+ },
+ {
+  "id": "m8_lock2",
+  "scene": "m08",
+  "speaker": "Navigator",
+  "text": "And one more. They've got people in there. I can't drop the sea on that."
+ },
+ {
+  "id": "m8_ring",
+  "scene": "m08",
+  "speaker": "Bell keeper",
+  "text": "One ring, they stop. Two, they go. Don't get it backwards. I've seen that."
+ },
+ {
+  "id": "m8_count",
+  "scene": "m08",
+  "speaker": "Bell keeper",
+  "text": "There's another. Let it through, let it through."
+ },
+ {
+  "id": "m8_back1",
+  "scene": "m08",
+  "speaker": "Bell keeper",
+  "text": "That one's turning round. What's it turning round for?"
+ },
+ {
+  "id": "m8_back2",
+  "scene": "m08",
+  "speaker": "Fisherman",
+  "text": "We're a bell-man short! Get in!"
+ },
+ {
+  "id": "e8_1",
+  "scene": "end_m08",
+  "speaker": "Hanne",
+  "text": "Well, I can't count them in the dark, can I? Show me."
+ },
+ {
+  "id": "e8_2",
+  "scene": "end_m08",
+  "speaker": "narrator",
+  "text": "They all know it. Every one of them. So who answered us?"
+ },
+ {
+  "id": "e8_3",
+  "scene": "end_m08",
+  "speaker": "Navigator",
+  "text": "I don't know."
+ },
+ {
+  "id": "o9_1",
+  "scene": "open_m09",
+  "speaker": "narrator",
+  "text": "Every sail in the valley bore our three lights. Then, from the gorge to the west, I heard someone singing the second verse."
+ },
+ {
+  "id": "o9_2",
+  "scene": "open_m09",
+  "speaker": "Navigator",
+  "text": "It could be anyone. He's taught the lot of them."
+ },
+ {
+  "id": "o9_3",
+  "scene": "open_m09",
+  "speaker": "narrator",
+  "text": "He taught them the first verse."
+ },
+ {
+  "id": "v9a",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "That song. We used to sing it when the fog closed in. Take six of us through the gorge at West. I know his voice."
+ },
+ {
+  "id": "v9b",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "The song stopped. Red shields on the rocks above us. Drive them out of the gorge."
+ },
+ {
+  "id": "v9c",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "The runner wears a strip of my brother's sail. He says more families are coming. Help him reach them at East."
+ },
+ {
+  "id": "v9d",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "Now I see why they hunted my brother. He's been leading families past the blockade. Guard their crossing here."
+ },
+ {
+  "id": "v9e",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "There. Beneath the Stone Oracle. I'd know those shoulders anywhere. Walk with the runner up to Crown."
+ },
+ {
+  "id": "v9f",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "He held out his hands to me, and all I could think of was how cold they were. Let's make a fire here."
+ },
+ {
+  "id": "v9g",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "Two armies have come for his village. The people in green have stood by him for years. Stand with them now."
+ },
+ {
+  "id": "v9h",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "I never thought I'd be walking beside my brother again. Let's take him to his people at Reach."
+ },
+ {
+  "id": "m9_wrong",
+  "scene": "m09",
+  "speaker": "Guardian",
+  "text": "It's fainter. We've come wrong."
+ },
+ {
+  "id": "m9_tam",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "Tam!"
+ },
+ {
+  "id": "m9_said",
+  "scene": "m09",
+  "speaker": "Navigator",
+  "text": "I've never heard you say it."
+ },
+ {
+  "id": "m9_back",
+  "scene": "m09",
+  "speaker": "Runner",
+  "text": "He goes back for the last ones. We tell him not to, and he says yes, and he goes back."
+ },
+ {
+  "id": "m9_who",
+  "scene": "m09",
+  "speaker": "Navigator",
+  "text": "Who's that at the back? With the lamp?"
+ },
+ {
+  "id": "m9_hold",
+  "scene": "m09",
+  "speaker": "Navigator",
+  "text": "You can't get to him through that. Hold the road. Hold the road and he'll come to you."
+ },
+ {
+  "id": "v9i",
+  "scene": "m09",
+  "speaker": "narrator",
+  "text": "Everybody's getting up. I can't see him. Why can't I see him?"
+ },
+ {
+  "id": "m9_feet",
+  "scene": "m09",
+  "speaker": "Tam",
+  "text": "Take her feet, would you?"
+ },
+ {
+  "id": "b9_1",
+  "scene": "mid_m09_brothers",
+  "speaker": "Tam",
+  "text": "If that's supper, I'll be down in a minute."
+ },
+ {
+  "id": "b9_2",
+  "scene": "mid_m09_brothers",
+  "speaker": "Tam",
+  "text": "You're late."
+ },
+ {
+  "id": "l9_1",
+  "scene": "mid_m09_lamps",
+  "speaker": "Tam",
+  "text": "I saw your lamps go."
+ },
+ {
+  "id": "l9_2",
+  "scene": "mid_m09_lamps",
+  "speaker": "Tam",
+  "text": "I thought that was the mountain. I thought it had got you."
+ },
+ {
+  "id": "l9_3",
+  "scene": "mid_m09_lamps",
+  "speaker": "narrator",
+  "text": "It was me. I blew them out."
+ },
+ {
+  "id": "l9_4",
+  "scene": "mid_m09_lamps",
+  "speaker": "Tam",
+  "text": "Why?"
+ },
+ {
+  "id": "l9_5",
+  "scene": "mid_m09_lamps",
+  "speaker": "narrator",
+  "text": "You don't leave a lamp burning in an empty house."
+ },
+ {
+  "id": "l9_6",
+  "scene": "mid_m09_lamps",
+  "speaker": "Tam",
+  "text": "The sky was on fire."
+ },
+ {
+  "id": "l9_7",
+  "scene": "mid_m09_lamps",
+  "speaker": "narrator",
+  "text": "I know."
+ },
+ {
+  "id": "l9_8",
+  "scene": "mid_m09_lamps",
+  "speaker": "Tam",
+  "text": "The sky was on fire, and you tidied up."
+ },
+ {
+  "id": "l9_9",
+  "scene": "mid_m09_lamps",
+  "speaker": "narrator",
+  "text": "I did one, and then I went back and did the other."
+ },
+ {
+  "id": "l9_10",
+  "scene": "mid_m09_lamps",
+  "speaker": "Tam",
+  "text": "I was late with mine. I should have lit it, I was only..."
+ },
+ {
+  "id": "e9_1",
+  "scene": "end_m09",
+  "speaker": "Tam",
+  "text": "Joss."
+ },
+ {
+  "id": "e9_2",
+  "scene": "end_m09",
+  "speaker": "Tam",
+  "text": "There's a chair for you as well. Come on. Last one in washes up."
+ },
+ {
+  "id": "o10_1",
+  "scene": "open_m10",
+  "speaker": "narrator",
+  "text": "I'd crossed an ocean to bring one man home. He took me to the door of every house in the valley and told me who lived there."
+ },
+ {
+  "id": "o10_2",
+  "scene": "open_m10",
+  "speaker": "Pim",
+  "text": "It's snowing!"
+ },
+ {
+  "id": "o10_3",
+  "scene": "open_m10",
+  "speaker": "Tam",
+  "text": "That's not snow, Pim. Come away in."
+ },
+ {
+  "id": "v10a",
+  "scene": "m10",
+  "speaker": "narrator",
+  "text": "My brother has a home here. So do we, if we can keep it. Train three more Guardians to stand beside him."
+ },
+ {
+  "id": "v10b",
+  "scene": "m10",
+  "speaker": "narrator",
+  "text": "Red and gold are closing on the village. Hold the beach for the last families crossing over."
+ },
+ {
+  "id": "v10f",
+  "scene": "m10",
+  "speaker": "narrator",
+  "text": "My brother took my hand, just as he did in the dark when we were small. Stand with him. Hold the Oracle."
+ },
+ {
+  "id": "v10h",
+  "scene": "m10",
+  "speaker": "narrator",
+  "text": "I told him I'd kept his shoes. He laughed. They'd never fit him now. Let's walk home together, brother."
+ },
+ {
+  "id": "v10i",
+  "scene": "m10",
+  "speaker": "narrator",
+  "text": "I gave him the third lantern. He'd always been slow with that knot. Let's light a watchfire at home, just like we used to."
+ },
+ {
+  "id": "v10n",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "You've pulled half these people out of the sea, and you don't know what they're called. Come on. Before the light goes."
+ },
+ {
+  "id": "d_nell",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "That's Nell. She's got seven. She'll count them at you."
+ },
+ {
+  "id": "d_osk",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "Osk built our boat. Don't get him started."
+ },
+ {
+  "id": "d_osk2",
+  "scene": "m10",
+  "speaker": "Osk",
+  "text": "She was sound!"
+ },
+ {
+  "id": "d_hild",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "Hild cheats at dice. That's Per, he's much better, and he'd like everyone to stop asking."
+ },
+ {
+  "id": "d_jory",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "Jory held off a wolf pack with a stick. He'd rather you didn't mention it."
+ },
+ {
+  "id": "d_old",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "Bren and Dov. They've started speaking. It's mostly insults."
+ },
+ {
+  "id": "d_hanne",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "And that's ours. Two doors. I've never known her shut both of them."
+ },
+ {
+  "id": "d_never",
+  "scene": "m10",
+  "speaker": "Joss",
+  "text": "I never asked. All that way, and I never asked one of them."
+ },
+ {
+  "id": "d_one",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "You had the one name to look after."
+ },
+ {
+  "id": "m10_drum",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "Does that thing ever stop?"
+ },
+ {
+  "id": "v10q",
+  "scene": "m10",
+  "speaker": "Navigator",
+  "text": "The sea's stopped. Hear that? She's called the slack water. Everyone who's left goes up to the stone, and it gets finished there."
+ },
+ {
+  "id": "v10r",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "It's coming down both sides. There's people in those houses, theirs and ours. Get them to the north shore. I don't care what coat they've got on."
+ },
+ {
+  "id": "m10_mam",
+  "scene": "m10",
+  "speaker": "Red soldier",
+  "text": "My mother's in there."
+ },
+ {
+  "id": "m10_get",
+  "scene": "m10",
+  "speaker": "Joss",
+  "text": "Then go and get her. We'll hold this."
+ },
+ {
+  "id": "v10s",
+  "scene": "m10",
+  "speaker": "Joss",
+  "text": "She'll do what Jory told her. She'll sit in that boat and wait. Look for her lamp."
+ },
+ {
+  "id": "m10_time",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "You took your time."
+ },
+ {
+  "id": "v10t",
+  "scene": "m10",
+  "speaker": "Navigator",
+  "text": "The first thing you ever asked me for was a road. They've got one strip of beach left, and it's going under. Ask me again."
+ },
+ {
+  "id": "m10_kneel",
+  "scene": "m10",
+  "speaker": "Red soldier",
+  "text": "What do we do?"
+ },
+ {
+  "id": "m10_kneel2",
+  "scene": "m10",
+  "speaker": "Joss",
+  "text": "Kneel down and mean it."
+ },
+ {
+  "id": "w_place",
+  "scene": "m10",
+  "speaker": "Old woman",
+  "text": "We kept a place for you. There. That's your name on it."
+ },
+ {
+  "id": "w_seven",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "You've kept this lit for seven winters?"
+ },
+ {
+  "id": "w_out",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "You don't leave a lamp burning in an empty house."
+ },
+ {
+  "id": "v10j",
+  "scene": "m10",
+  "speaker": "Tam",
+  "text": "Two from you. I'll see to this one."
+ },
+ {
+  "id": "s10_1",
+  "scene": "mid_m10_split",
+  "speaker": "Navigator",
+  "text": "No. Not again."
+ },
+ {
+  "id": "bt_1",
+  "scene": "mid_m10_boat",
+  "speaker": "Jory",
+  "text": "I told her to wait in the boat! I only went back for her shoes, I told her to wait!"
+ },
+ {
+  "id": "bt_2",
+  "scene": "mid_m10_boat",
+  "speaker": "Joss",
+  "text": "Hold these."
+ },
+ {
+  "id": "bt_3",
+  "scene": "mid_m10_boat",
+  "speaker": "Tam",
+  "text": "I'm coming with you."
+ },
+ {
+  "id": "bt_4",
+  "scene": "mid_m10_boat",
+  "speaker": "Joss",
+  "text": "You can't. Somebody has to stand here."
+ },
+ {
+  "id": "bt_5",
+  "scene": "mid_m10_boat",
+  "speaker": "Joss",
+  "text": "Don't put them out."
+ },
+ {
+  "id": "bt_6",
+  "scene": "mid_m10_boat",
+  "speaker": "Tam",
+  "text": "No."
+ },
+ {
+  "id": "r_1",
+  "scene": "mid_m10_light",
+  "speaker": "Pim",
+  "text": "I stayed where he said."
+ },
+ {
+  "id": "r_2",
+  "scene": "mid_m10_light",
+  "speaker": "Joss",
+  "text": "I know you did. Where are your shoes?"
+ },
+ {
+  "id": "r_3",
+  "scene": "mid_m10_light",
+  "speaker": "Pim",
+  "text": "I couldn't find them. Everyone was shouting."
+ },
+ {
+  "id": "r_4",
+  "scene": "mid_m10_light",
+  "speaker": "Joss",
+  "text": "Try these."
+ },
+ {
+  "id": "r_5",
+  "scene": "mid_m10_light",
+  "speaker": "Pim",
+  "text": "They fit."
+ },
+ {
+  "id": "r_6",
+  "scene": "mid_m10_light",
+  "speaker": "Joss",
+  "text": "Yes."
+ },
+ {
+  "id": "r_7",
+  "scene": "mid_m10_light",
+  "speaker": "Pim",
+  "text": "Which way is it?"
+ },
+ {
+  "id": "r_8",
+  "scene": "mid_m10_light",
+  "speaker": "Joss",
+  "text": "There. See? Two of them."
+ },
+ {
+  "id": "r_9",
+  "scene": "mid_m10_light",
+  "speaker": "Pim",
+  "text": "There's meant to be three."
+ },
+ {
+  "id": "r_10",
+  "scene": "mid_m10_light",
+  "speaker": "Joss",
+  "text": "That one's ours. Go on. You light it."
+ },
+ {
+  "id": "dr_1",
+  "scene": "mid_m10_drum",
+  "speaker": "Drummer",
+  "text": "Did any of them come in?"
+ },
+ {
+  "id": "dr_2",
+  "scene": "mid_m10_drum",
+  "speaker": "Tam",
+  "text": "Any of who?"
+ },
+ {
+  "id": "dr_3",
+  "scene": "mid_m10_drum",
+  "speaker": "Drummer",
+  "text": "Our boats. They all went out that night. I've kept it going so they'd hear which way."
+ },
+ {
+  "id": "dr_4",
+  "scene": "mid_m10_drum",
+  "speaker": "Joss",
+  "text": "Some came in. I don't know whose. We'll go round the doors in the morning and ask."
+ },
+ {
+  "id": "dr_5",
+  "scene": "mid_m10_drum",
+  "speaker": "Drummer",
+  "text": "I can stop, then."
+ },
+ {
+  "id": "k_1",
+  "scene": "end_m10",
+  "speaker": "Tam",
+  "text": "I wasn't slow, you know. That night."
+ },
+ {
+  "id": "k_2",
+  "scene": "end_m10",
+  "speaker": "Tam",
+  "text": "I had it tied. I was making you wait. I thought it was funny."
+ },
+ {
+  "id": "k_3",
+  "scene": "end_m10",
+  "speaker": "Joss",
+  "text": "You were eleven."
+ },
+ {
+  "id": "k_4",
+  "scene": "end_m10",
+  "speaker": "Tam",
+  "text": "If I'd just lit it."
+ },
+ {
+  "id": "k_5",
+  "scene": "end_m10",
+  "speaker": "Joss",
+  "text": "It was funny. It was always funny."
+ },
+ {
+  "id": "k_6",
+  "scene": "end_m10",
+  "speaker": "Joss",
+  "text": "It's tied."
+ },
+ {
+  "id": "k_7",
+  "scene": "end_m10",
+  "speaker": "Tam",
+  "text": "I know."
+ },
+ {
+  "id": "f_nell",
+  "scene": "finale",
+  "speaker": "Nell",
+  "text": "Seven."
+ },
+ {
+  "id": "f_hild",
+  "scene": "finale",
+  "speaker": "Hild",
+  "text": "This one's Per's. He says it's crooked. It is crooked."
+ },
+ {
+  "id": "f_osk",
+  "scene": "finale",
+  "speaker": "Osk",
+  "text": "She was sound."
+ },
+ {
+  "id": "f_corin",
+  "scene": "finale",
+  "speaker": "Corin",
+  "text": "For the coat."
+ },
+ {
+  "id": "f_dov",
+  "scene": "finale",
+  "speaker": "Dov",
+  "text": "For the ones I rang in."
+ },
+ {
+  "id": "f_bren",
+  "scene": "finale",
+  "speaker": "Bren",
+  "text": "Give it here. You're shaking."
+ },
+ {
+  "id": "f_hanne",
+  "scene": "finale",
+  "speaker": "Hanne",
+  "text": "For mine. He went out by the other door."
+ },
+ {
+  "id": "f_boy",
+  "scene": "finale",
+  "speaker": "Boy in a red coat",
+  "text": "Do you have to let go, or does it just go?"
+ },
+ {
+  "id": "f_soldier",
+  "scene": "finale",
+  "speaker": "Red soldier",
+  "text": "Do you have to let go, or does it just go?"
+ },
+ {
+  "id": "f_goes",
+  "scene": "finale",
+  "speaker": "Tam",
+  "text": "It just goes."
+ },
+ {
+  "id": "f_now1",
+  "scene": "finale",
+  "speaker": "Joss",
+  "text": "What do we do now?"
+ },
+ {
+  "id": "f_now2",
+  "scene": "finale",
+  "speaker": "Tam",
+  "text": "You wash up."
+ },
+ {
+  "id": "tw_1",
+  "scene": "end_twin",
+  "speaker": "Navigator",
+  "text": "That's it. You can put it down now. It's finished."
+ },
+ {
+  "id": "tw_2",
+  "scene": "end_twin",
+  "speaker": "Navigator",
+  "text": "Light one for everybody who isn't here. Theirs as well."
+ },
+ {
+  "id": "tw_3",
+  "scene": "end_twin",
+  "speaker": "Navigator",
+  "text": "Same time tomorrow?"
+ },
+ {
+  "id": "lg_1",
+  "scene": "end_long",
+  "speaker": "Navigator",
+  "text": "When we got here there was one fire and a lot of mud."
+ },
+ {
+  "id": "lg_2",
+  "scene": "end_long",
+  "speaker": "Navigator",
+  "text": "I had us packed twice. Don't tell them."
+ },
+ {
+  "id": "lg_3",
+  "scene": "end_long",
+  "speaker": "Navigator",
+  "text": "They stopped looking at the boats some time ago. I don't think they noticed."
+ },
+ {
+  "id": "lg_4",
+  "scene": "end_long",
+  "speaker": "Navigator",
+  "text": "It moved. Look. The sea's moving again."
+ },
+ {
+  "id": "lg_5",
+  "scene": "end_long",
+  "speaker": "Navigator",
+  "text": "Go to bed, all of you. The tide'll be back."
+ },
+ {
+  "id": "x_1",
+  "scene": "lose",
+  "speaker": "Joss",
+  "text": "Leave that. Bring the lamp."
+ },
+ {
+  "id": "x_2",
+  "scene": "lose",
+  "speaker": "Navigator",
+  "text": "It's still warm. We can start again from this."
+ },
+ {
+  "id": "song_1a",
+  "scene": "song",
+  "speaker": "Song, first verse",
+  "text": "Two on the headland and one on the way,\nThe last of us in washes up for the day."
+ },
+ {
+  "id": "song_1b",
+  "scene": "song",
+  "speaker": "Song, first verse",
+  "text": "Leave me some supper and leave on the light,\nI'm just round the corner, I'll be there tonight."
+ },
+ {
+  "id": "song_2a",
+  "scene": "song",
+  "speaker": "Song, second verse",
+  "text": "Fog on the water and fog in my hair,"
+ },
+ {
+  "id": "song_2b",
+  "scene": "song",
+  "speaker": "Song, second verse",
+  "text": "I'm singing at nothing in case you are there."
+ },
+ {
+  "id": "song_2c",
+  "scene": "song",
+  "speaker": "Song, second verse",
+  "text": "Shout me your name and I'll"
+ },
+ {
+  "id": "song_3a",
+  "scene": "song",
+  "speaker": "Song, last verse",
+  "text": "Two on the headland and one in the air,\nThe soup's on the table, there's somebody there."
+ },
+ {
+  "id": "song_3b",
+  "scene": "song",
+  "speaker": "Song, last verse",
+  "text": "Move up on the bench now and budge up a few,\nThere's one coming late, and we waited for you."
+ },
+ {
+  "id": "sl_1",
+  "scene": "end_slack",
+  "speaker": "Navigator",
+  "text": "Get up. It's over. Here... give me your hand."
+ },
+ {
+  "id": "sl_2",
+  "scene": "end_slack",
+  "speaker": "Navigator",
+  "text": "One light for everyone who fell in the ring. Yours and mine."
+ },
+ {
+  "id": "sl_3",
+  "scene": "end_slack",
+  "speaker": "Navigator",
+  "text": "Do you hear that? The sea's breathing again."
+ },
+ {
+  "id": "next_1",
+  "scene": "end_m01",
+  "speaker": "narrator",
+  "text": "That light came from across the narrow water. So that's where we're going."
+ },
+ {
+  "id": "next_2",
+  "scene": "end_m02",
+  "speaker": "narrator",
+  "text": "Those sails are red. They've seen our lights as well. We need eyes on the hill, and soon."
+ },
+ {
+  "id": "next_3",
+  "scene": "end_m03",
+  "speaker": "narrator",
+  "text": "Three white houses. Three families, somewhere out in the snow. Let's find them before the red fleet does."
+ },
+ {
+  "id": "next_4",
+  "scene": "end_m04",
+  "speaker": "narrator",
+  "text": "That's our boat in her drawing. We need a skiff, and we need to get to that bay."
+ },
+ {
+  "id": "next_5",
+  "scene": "end_m05",
+  "speaker": "narrator",
+  "text": "Straight up. Nobody climbs that wall. So we'll have to fly."
+ },
+ {
+  "id": "next_6",
+  "scene": "end_m06",
+  "speaker": "narrator",
+  "text": "He's down there, somewhere. But winter's coming, and those boats have nowhere else to go. Let's get the house ready."
+ },
+ {
+  "id": "next_7",
+  "scene": "end_m07",
+  "speaker": "narrator",
+  "text": "She pulled him out of that sea. Now we'll bring her neighbours' boats home."
+ },
+ {
+  "id": "next_8",
+  "scene": "end_m08",
+  "speaker": "narrator",
+  "text": "It came from the gorge, in the west. I want to hear that voice for myself."
+ },
+ {
+  "id": "next_9",
+  "scene": "end_m09",
+  "speaker": "narrator",
+  "text": "Red and gold, coming for this village. They won't face that alone."
+ }
+]

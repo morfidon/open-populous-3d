@@ -1,0 +1,185 @@
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.8-stable
+
+jobs:
+  native:
+    strategy:
+      matrix:
+        include:
+          - {os: windows-2022, name: windows}
+          - {os: ubuntu-22.04, name: linux}
+          - {os: macos-15, name: macos}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with: {sparse-checkout: native}
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          powershell -NoProfile -ExecutionPolicy Bypass -File native\build.ps1
+      - if: runner.os != 'Windows'
+        run: sh native/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.name }}
+          path: |
+            game/native/*.dll
+            game/native/*.so
+            game/native/*.dylib
+          if-no-files-found: error
+
+  package:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with: {pattern: native-*, merge-multiple: true, path: game/native}
+      - name: Godot
+        run: |
+          set -e
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          base=https://github.com/godotengine/godot-builds/releases/download/$GODOT
+          mkdir -p /tmp/godot && cd /tmp/godot
+          for f in Godot_v${GODOT}_linux.x86_64.zip Godot_v${GODOT}_export_templates.tpz SHA512-SUMS.txt; do curl -fsSLO $base/$f; done
+          sha512sum --ignore-missing -c SHA512-SUMS.txt
+          unzip -q Godot_v${GODOT}_linux.x86_64.zip && mv Godot_v${GODOT}_linux.x86_64 godot
+          home=~/.local/share/godot/export_templates/${GODOT/-/.}
+          mkdir -p $home && unzip -q -j Godot_v${GODOT}_export_templates.tpz templates/version.txt templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe templates/linux_release.x86_64 templates/linux_debug.x86_64 templates/macos.zip -d $home
+          rm Godot_v${GODOT}_export_templates.tpz
+      - name: Import
+        run: |
+          /tmp/godot/godot --headless --path game --import 2>&1 | tee import.log
+          ! grep -E "Parse Error|SCRIPT ERROR|Failed loading" import.log
+      - name: Export
+        run: |
+          set -e
+          mkdir -p build/windows build/linux build/macos out
+          for s in Windows:windows/OpenPopulous3D.exe Linux:linux/OpenPopulous3D.x86_64 macOS:macos/OpenPopulous3D.zip; do
+            /tmp/godot/godot --headless --path game --export-release ${s%%:*} ../build/${s#*:} 2>&1 | tee export.log
+            if grep -E "^ERROR" export.log; then exit 1; fi
+            test -s build/${s#*:}
+          done
+          for s in windows linux; do cp LICENSE docs/ENGINE-NOTICES.txt docs/ASSETS.md build/$s/; mv build/$s build/OpenPopulous3D; (cd build && zip -q -9 -r ../out/OpenPopulous3D-$s.zip OpenPopulous3D); mv build/OpenPopulous3D build/$s; done
+          cp LICENSE docs/ENGINE-NOTICES.txt docs/ASSETS.md build/macos/
+          (cd build/macos && zip -q -9 OpenPopulous3D.zip LICENSE ENGINE-NOTICES.txt ASSETS.md && mv OpenPopulous3D.zip ../../out/OpenPopulous3D-macos.zip)
+          cd out && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -la
+      - uses: actions/upload-artifact@v7
+        with: {name: packages, path: out, compression-level: 0}
+
+  test:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2022, name: windows}
+          - {os: ubuntu-24.04, name: linux}
+          - {os: macos-15, name: macos}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with: {sparse-checkout: .github, path: source}
+      - uses: actions/download-artifact@v8
+        with: {name: packages}
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive OpenPopulous3D-windows.zip .
+          $p=Start-Process OpenPopulous3D\OpenPopulous3D.exe '--headless -- --smoke-test' -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          if(!$p.WaitForExit(600000)){$p.Kill();throw 'timeout'}
+          Get-Content out.txt,err.txt; exit $p.ExitCode
+      - if: runner.os == 'Windows'
+        name: Update itself
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          Add-Content OpenPopulous3D\LICENSE 'OUTDATED'; Set-Content OpenPopulous3D\my_note.txt 'keep'
+          Start-Process python 'source/.github/update_feed.py OpenPopulous3D-windows.zip'; Start-Sleep 8
+          $p=Start-Process OpenPopulous3D\OpenPopulous3D.exe '--headless -- --update-now --update-feed=http://127.0.0.1:8123' -PassThru -Wait -RedirectStandardOutput up.txt
+          Get-Content up.txt; if($p.ExitCode){throw 'update did not start'}
+          foreach($i in 1..90){Start-Sleep 2; if((Test-Path OpenPopulous3D\LICENSE) -and !(Select-String OUTDATED OpenPopulous3D\LICENSE -CaseSensitive -Quiet)){break}}
+          Start-Sleep 5; Get-ChildItem OpenPopulous3D
+          if((Select-String OUTDATED OpenPopulous3D\LICENSE -CaseSensitive -Quiet) -or !(Test-Path OpenPopulous3D\my_note.txt)){throw 'update did not finish'}
+          $p=Start-Process OpenPopulous3D\OpenPopulous3D.exe '--headless -- --smoke-test' -PassThru -Wait; exit $p.ExitCode
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers libvulkan1 fonts-noto-core
+          unzip -q OpenPopulous3D-linux.zip
+          OpenPopulous3D/OpenPopulous3D.x86_64 --headless -- --smoke-test
+      - if: runner.os == 'Linux'
+        name: Update itself
+        timeout-minutes: 8
+        run: |
+          echo OUTDATED >> OpenPopulous3D/LICENSE; echo keep > OpenPopulous3D/my_note.txt
+          python3 source/.github/update_feed.py OpenPopulous3D-linux.zip & sleep 6
+          OpenPopulous3D/OpenPopulous3D.x86_64 --headless -- --update-now --update-feed=http://127.0.0.1:8123
+          for i in $(seq 60); do sleep 2; grep -q OUTDATED OpenPopulous3D/LICENSE || break; done
+          sleep 5; ls -la OpenPopulous3D
+          if grep -q OUTDATED OpenPopulous3D/LICENSE || [ ! -f OpenPopulous3D/my_note.txt ]; then exit 1; fi
+          OpenPopulous3D/OpenPopulous3D.x86_64 --headless -- --smoke-test
+      - if: runner.os == 'Linux'
+        continue-on-error: true
+        timeout-minutes: 22
+        run: |
+          timeout 200 xvfb-run -a -s "-screen 0 1280x720x24" OpenPopulous3D/OpenPopulous3D.x86_64 --audio-driver Dummy -- --launcher-test shot=$PWD/shot-linux-launcher.png || true
+          timeout 1000 xvfb-run -a -s "-screen 0 1280x720x24" OpenPopulous3D/OpenPopulous3D.x86_64 --audio-driver Dummy -- --smoke-test shot=$PWD/shot-linux.png
+      - if: runner.os == 'macOS'
+        run: |
+          ditto -x -k OpenPopulous3D-macos.zip app
+          app=$(ls -d app/*.app); codesign --verify --deep --verbose=1 "$app"
+          "$app/Contents/MacOS/OpenPopulous3D" --headless -- --smoke-test
+      - if: runner.os == 'macOS'
+        name: Update itself
+        timeout-minutes: 8
+        run: |
+          touch app/OpenPopulous3D.app/Contents/Resources/OLD.txt
+          python3 source/.github/update_feed.py OpenPopulous3D-macos.zip & sleep 6
+          app/OpenPopulous3D.app/Contents/MacOS/OpenPopulous3D --headless -- --update-now --update-feed=http://127.0.0.1:8123
+          for i in $(seq 60); do sleep 2; test -f app/OpenPopulous3D.app/Contents/Resources/OLD.txt || break; done
+          sleep 5; ls -la app; test ! -f app/OpenPopulous3D.app/Contents/Resources/OLD.txt
+          codesign --verify --deep --verbose=1 app/OpenPopulous3D.app
+          app/OpenPopulous3D.app/Contents/MacOS/OpenPopulous3D --headless -- --smoke-test
+      - if: runner.os == 'macOS'
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          app=$(ls -d app/*.app)
+          "$app/Contents/MacOS/OpenPopulous3D" --audio-driver Dummy -- --launcher-test shot=$PWD/shot-macos-launcher.png || true
+          "$app/Contents/MacOS/OpenPopulous3D" --audio-driver Dummy -- --smoke-test shot=$PWD/shot-macos.png
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: "shot-${{ matrix.name }}", path: "shot-*.png", if-no-files-found: ignore}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v6
+        with: {sparse-checkout: docs}
+      - uses: actions/download-artifact@v8
+        with: {name: packages, path: out}
+      - run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file docs/RELEASE.md
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --draft --title "OpenPopulous3D ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md
+          fi
+        env: {GH_TOKEN: "${{ github.token }}"}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#de892e"/><stop offset="0.333" stop-color="#a9511c"/><stop offset="0.667" stop-color="#7e3512"/><stop offset="1.000" stop-color="#481b13"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#fff593"/><stop offset="0.333" stop-color="#ffcd37"/><stop offset="0.667" stop-color="#f9980c"/><stop offset="1.000" stop-color="#de4707"/></linearGradient>
+<linearGradient id="jade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#cbffe7"/><stop offset="0.333" stop-color="#38edcd"/><stop offset="0.667" stop-color="#06b493"/><stop offset="1.000" stop-color="#00637d"/></linearGradient>
+</defs>
+<path d="M17 47 L48 25 L74 47 L74 71 L17 71 Z" fill="url(#earth)" stroke="#402126" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M21 48 L67 48 L67 68 L21 68 Z" fill="#ffd159"/>
+<path d="M24 50 L29 50 L29 71 L24 71 Z M37 72 L37 58 Q47 44 56 58 L56 71 Z M61 52 L66 53 L66 70 L61 70 Z" fill="#5c2323"/>
+<path d="M8 47 Q30 30 44 10 L49 4 L58 20 Q67 32 84 45 L75 50 L67 47 L59 51 L51 48 L41 52 L33 49 L22 52 L17 48 Z" fill="url(#gold)" stroke="#43232c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 43 L44 19 L43 26 L29 43 Z M50 15 L62 39 L55 36 Z" fill="#fff5bf"/>
+<path d="M8 63 Q14 77 35 78 L57 78 Q82 77 81 55 L68 59 L75 25 L93 50 L87 52 C99 82 73 93 47 91 Q11 90 8 63 Z" fill="url(#jade)" stroke="#2a1c36" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M18 76 Q47 87 70 77 Q55 89 29 82 Z M73 52 L76 32 L83 43 L78 41 Z" fill="#acfcec"/>
+</svg>
