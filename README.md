@@ -185,6 +185,12 @@ Send an **Osprey** after an exposed Archer. Running past the circle won’t shak
 
 Click **Basin** under the map in a skirmish. Four companies of archers fight around the Oracle statue. Support blue with **Skyfire**, **Firestorm** or **Miasma** from across the planet. Every 48 seconds, the company with the most knockouts wins the round. If blue wins outright, you get up to 55 Light and your hearth gets back up to 48 health.
 
+## Trailer & Gameplay
+
+[![Watch the OpenPopulous3D trailer on YouTube](media/trailer_play.jpg)](https://www.youtube.com/watch?v=5V33ZqsJlhQ)
+
+Click the picture to watch the trailer on YouTube. Gameplay videos will follow here and on the [OpenPopulous3D channel](https://www.youtube.com/@OpenPopulous3D).
+
 ## Get your people uphill first
 
 Open **Rites**, choose **Tsunami** and click the shallows. The wave knocks people off their feet, batters lodges and puts out fires. It can sink your own skiff, too.
