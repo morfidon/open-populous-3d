@@ -3,8 +3,8 @@ extends RefCounted
 # What each finished chapter leaves on the shelf: the object, how the
 # narrator speaks of it and what the chapter changed on the islands.
 # A KEEPSAKES list in voyage_lines.gd, with the same four fields, replaces
-# these rows. Pictures: menu_art/keep_<object>.png, modelled and rendered by
-# "bell" is modelled too but not used yet.
+# these rows. Pictures: menu_art/keep_<object>.png.
+# There is a picture for "bell" too, not used yet.
 const ROWS=[
 	["shoes","His shoes","Small enough to hold in one hand. I've packed them.","The western beacon burns again, and someone across the water has answered it."],
 	["shell","A shell with two windows","He cut them so a little crab could look out.","A castaway family has a roof, and we know my brother came ashore alive."],

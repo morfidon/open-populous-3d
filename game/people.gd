@@ -1,8 +1,8 @@
 extends RefCounted
 
-# The women and the children: bodies of their own on the man's skeleton
-# Every number that differs from him comes from
-# the file, so a new model needs no change here. Without the file everything
+# The women and the children: bodies of their own on the man's skeleton.
+# Every number that differs from him comes from the model file, so a new
+# model needs no change here. Without the file everything
 # falls back to the man's body, as it was before.
 # A unit remembers who it is in u.form ("woman", "child"), also in a save.
 const HIM={"crown":1.867,"leg":1.,"lift":.0,"arm_out":.0,"easy":.17,

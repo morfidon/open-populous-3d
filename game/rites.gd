@@ -114,7 +114,7 @@ func _spawn_view(z):
 	if v.has("lamp"):v.lamp.visible=false
 	if v.has("cloud"):v.cloud.visible=false
 	if v.has("wind"):
-		# The funnel itself was good. It stays, thicker and full of soil; its light hoops go.
+		# The funnel is thicker and full of soil, without light hoops.
 		if z.id=="gale":v.wind.mat.set_shader_parameter("soil",KIT.knob("soil",1.))
 		else:v.wind.obj.visible=false
 func _old_view(z):

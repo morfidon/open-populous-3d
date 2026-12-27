@@ -4,7 +4,7 @@ You need your own copy of **Populous: The Beginning** (GOG, Steam or the retail 
 
 **New versions:** the launcher looks for them at every start and installs them with one click. Your saved games stay.
 
-**Windows** · Unpack `OpenPopulous3D-windows.zip` and start `OpenPopulous3D.exe`. Windows may warn you about an unknown publisher, because this free project has no paid signature: choose *More info*, then *Run anyway*.
+**Windows** (10 or 11, 64-bit) · Unpack `OpenPopulous3D-windows.zip` and start `OpenPopulous3D.exe`. Windows may warn you about an unknown publisher, because this free project has no paid signature: choose *More info*, then *Run anyway*.
 
 **macOS** (11 or newer, Apple silicon and Intel) · Unpack `OpenPopulous3D-macos.zip`, drag `OpenPopulous3D.app` itself, not the folder around it, to *Applications* and open it there. macOS will refuse the first time for the same reason: go to *System Settings → Privacy & Security* and choose *Open Anyway*.
 

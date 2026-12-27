@@ -14,7 +14,7 @@ var loaded=false
 # budget remain in map space. All wrist and back sockets inherit this turn.
 var course=-1.
 # Waist, chest and thigh: how far the cloth is from the joint to the side, in
-# front and behind, in the metres of the rig (wolf_gauge.gd measures it).
+# front and behind, in the metres of the rig.
 const COAT=[Vector3(.22,.25,.14),Vector3(.25,.21,.18),Vector3(.15,.24,.13)]
 const LIP=.055          # the teeth close this far before it, the nose is longer
 const WAG=4.5           # shakes a second, as in grey_wolf.gd

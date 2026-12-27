@@ -2,7 +2,7 @@ extends RefCounted
 
 # Two movements for the people at the gate of a prison (prison.gd), baked once
 # against the real skeleton with the same two-bone solution as the punches
-# (bow_clips.gd, here s). A figure is 1 / .299 as large as in the game.
+# (bow_clips.gd). A figure is 1 / .299 as large as in the game.
 #   heave   both hands on the bar, sink, pull it up and out, let it fall back
 #   recoil  the lock has given: hands off and two short steps backwards
 const BEAT=46       # ticks from one pull to the next

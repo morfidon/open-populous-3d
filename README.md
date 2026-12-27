@@ -68,7 +68,7 @@ Aim along a column of soldiers. The first bolt hits the ridge. Five more follow 
 | :---: | :---: |
 | [![The same village by night, with fires burning.](media/night43.jpg)](media/night43.jpg) | [![The small round world seen from the sky.](media/globe45.jpg)](media/globe45.jpg) |
 
-Big battles run much smoother now. With 280 people fighting, the game now averages about 70 frames per second on our gaming laptop, at 1080p and High. An older build managed about 28. We haven’t tried many slower machines yet, so tell us how it runs on yours.
+Big battles run much smoother now. With 280 people fighting, the game now averages about 70 frames per second on a gaming laptop, at 1080p and High. An older build managed about 28. We haven’t tried many slower machines yet, so tell us how it runs on yours.
 
 Each mission has its own music now, and the battle music gets louder when the fight does. Most of the campaign is new too, including nearly everything people say in it.
 
@@ -223,7 +223,7 @@ Then leave them alone for a minute. Listen to the rain. Half the fun in 1998 was
 
 1. Have your own copy of **Populous: The Beginning** installed, or at least its installed folder on your computer.
 2. [Download](../../releases/latest) the zip for your system, unpack it and start **OpenPopulous3D**. Keep the files in the folder together.
-   - **Windows** may warn you about an unknown publisher. Choose *More info*, then *Run anyway*.
+   - **Windows** 10 or 11, 64-bit. It may warn you about an unknown publisher. Choose *More info*, then *Run anyway*.
    - **macOS** 11 or newer. Drag `OpenPopulous3D.app` itself, not the folder around it, to *Applications* and open it there. It refuses the first start. Open *System Settings → Privacy & Security* and choose *Open Anyway*.
    - **Linux** needs a 64-bit Intel or AMD computer and a graphics driver with Vulkan.
 3. The launcher opens first. It finds your original game and shows the **Play** button.
@@ -302,13 +302,25 @@ This version is single-player. In both skirmishes you face a computer-controlled
 
 ---
 
+## Process
+
+A look behind the scenes. The game is made in the **Godot** engine, and its models are prepared in **Blender**.
+
+| Godot | Blender |
+|:---:|:---:|
+| <img src="media/process_godot.jpg" alt="Buildings and people of the game in the Godot editor" width="100%"> | <img src="media/process_blender.jpg" alt="The boatyard and other models of the game in Blender" width="100%"> |
+
+The game uses no art, sounds, music, maps or text from the 1998 game.
+
+---
+
 ## About the project
 
-This is a fan game made in **Godot**. The code is ours, and open under the [MIT license](LICENSE). Most of the models, music, sounds and voices were made from scratch for this game. [Where the art and sound come from](docs/ASSETS.md) has the details. That art isn’t part of the MIT license.
+This is a fan game made in **Godot**. The code is ours, and open under the [MIT license](LICENSE). The models, music, sounds and voices were made for this game. [Where the art and sound come from](docs/ASSETS.md) has the details. That art isn’t part of the MIT license.
 
 Want to build it yourself or look around in the code? Start with [Build it yourself](docs/BUILD.md). Found a bug? Open an [issue](../../issues).
 
-OpenPopulous3D is a free gift for owners of the original game. It is not for sale. The 1998 game appears only in the trailer, for comparison. No original game assets are bundled with the remake.
+OpenPopulous3D is a free gift for owners of the original game. It is not for sale. The 1998 game appears only in the trailer, for comparison.
 
 OpenPopulous3D is independent of Bullfrog Productions. This project is not endorsed by or affiliated with EA or its licensors.
 

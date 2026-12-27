@@ -95,9 +95,7 @@ func make(row):
 # Two small still lifes against the wall of each house: split logs, clay
 # pots, a drying line, baskets. Nothing blocks a path, all share one draw
 # per kind and they fall with the house that owns them.
-# Lamplight on the ground around a home. Off: the last picture seen of it
-# still let ridges of the ground mesh cut into the light. The deeper bias in
-# hearth_pool.gdshader should cure that; look at a night render first.
+# Lamplight on the ground around a home. Switched off for now.
 const POOLS=false
 const YARD=["yard_logs","yard_pots","yard_line0","yard_basket"]
 func craft_yard():

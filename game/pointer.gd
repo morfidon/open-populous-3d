@@ -1,7 +1,6 @@
 extends Control
 
-# One viewport-space cursor above menus and the world. The texture reaches
-# the capture pass too, so no additional arrow is needed from the video packer.
+# One viewport-space cursor above menus and the world.
 const Art=preload("res://pointer_art.gd")
 const Query=preload("res://pointer_query.gd")
 var g
