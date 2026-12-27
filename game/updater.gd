@@ -21,6 +21,10 @@ var note=""
 var rate=-1.
 var offer={}
 var cancelled=false
+var retry=false # after a failure: may the same update be tried again?
+var stuck=false # the old version could not be put back
+var closing=false
+var hands=[]
 var api="https://api.github.com/repos/"+REPO+"/releases/latest"
 var files="https://github.com/"+REPO+"/releases/download/"
 var system=OS.get_name()
@@ -34,6 +38,31 @@ func _init():
 			if port.is_valid_int():
 				api="http://127.0.0.1:%d/latest"%int(port)
 				files="http://127.0.0.1:%d/download/"%int(port)
+
+# Leaving the page waits for the file work, which still uses this node.
+func _exit_tree():
+	cancelled=true
+	closing=true
+	for hand in hands:hand.wait_to_finish()
+	hands.clear()
+
+# Small files whose age says that somebody is at work.
+static func touch(path:String):
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	if file:file.store_8(1)
+
+static func recent(path:String,seconds:float)->bool:
+	return FileAccess.file_exists(path) and absf(Time.get_unix_time_from_system()-FileAccess.get_modified_time(path))<seconds
+
+# A match that is running keeps this file fresh.
+static func match_file(home:String)->String:
+	return "user://running-"+home.md5_text()
+
+# True while a new version is moving in beside this one.
+func installing()->bool:
+	var exe=OS.get_executable_path()
+	var here=place(exe,system)
+	return !here.is_empty() and staged(exe,system).is_empty() and recent(here.home.path_join(STAGE).path_join("busy"),30.)
 
 func tell(now,text,part=-1.):
 	state=now
@@ -113,21 +142,30 @@ static func staged(exe:String,system:String)->Dictionary:
 	return here
 
 func obstacle()->String:
+	retry=false
 	if OS.has_feature("editor") or !PACKAGE.has(system):return "Get the new version from the download page."
 	var here=place(OS.get_executable_path(),system)
 	if here.is_empty() or here.player!=PLAYER[system]:return "The game was renamed. Get the new version from the download page."
-	if "/AppTranslocation/" in here.home:return "Move the game to your Applications folder first, then update."
+	if "/AppTranslocation/" in here.home:return "Drag OpenPopulous3D.app itself, not its folder, to Applications. Open it there, then update."
+	if installing():return "An update is being installed. Wait a moment."
+	if recent(match_file(here.home),15.):
+		retry=true
+		return "The game is open in another window. Close it, then update."
 	var stage=here.home.path_join(STAGE)
-	if DirAccess.make_dir_recursive_absolute(stage)!=OK:return "This folder is read-only. Move the game to another folder, then update."
+	remove(stage)
+	if DirAccess.make_dir_absolute(stage)!=OK:return "This folder is read-only. Move the game to another folder, then update."
 	var door=DirAccess.open(stage)
 	if door==null:return "This folder is read-only. Move the game to another folder, then update."
-	if door.get_space_left()<offer.size*4:return "Free up %d GB on this drive, then try again."%ceili(offer.size*4/1073741824.)
+	if door.get_space_left()<offer.size*4:
+		retry=true
+		return "Free up %d GB on this drive, then try again."%ceili(offer.size*4/1073741824.)
 	return ""
 
 func cancel():
 	cancelled=true
 
-func fail(text):
+func fail(text,again=true):
+	retry=again
 	wipe(place(OS.get_executable_path(),system).get("home",""))
 	tell("failed",text)
 	return false
@@ -178,16 +216,29 @@ func install()->bool:
 	# From here the new version works alone.
 	var player=stage.path_join("new").path_join(PLAYER[system] if system=="macOS" else "OpenPopulous3D/"+PLAYER[system])
 	var words=["--","--finish-update"]
-	if DisplayServer.get_name()=="headless":words=["--headless","--","--finish-update","--no-restart"]
-	if OS.create_process(engine(player),words)<=0:return fail("The new version did not start. Your game is unchanged.")
+	if DisplayServer.get_name()=="headless":words=["--headless","--","--finish-update"]
+	# A match may have been started during the download.
+	if recent(match_file(home),15.):return fail("The game is open in another window. Close it, then update.")
+	touch(stage.path_join("busy"))
+	var child=OS.create_process(engine(player),words)
+	if child<=0:return fail("The new version did not start. Your game is unchanged.",false)
 	tell("ready","Installing version "+offer.version,.97)
+	# Linux and macOS only tell afterwards that a program could not start.
+	var began=Time.get_ticks_msec()
+	var code=-1 # still running
+	while code==-1 and Time.get_ticks_msec()-began<3000:
+		await get_tree().process_frame
+		code=OS.get_process_exit_code(child)
+	if code!=-1 and code!=0:return fail("The new version did not start. Your game is unchanged.",false)
 	return true
 
 # File work runs beside the picture, so the window keeps answering.
 func aside(work:Callable):
 	var hand=Thread.new()
 	if hand.start(work)!=OK:return work.call()
+	hands.append(hand)
 	while hand.is_alive():await get_tree().process_frame
+	hands.erase(hand)
 	return hand.wait_to_finish()
 
 func prepare(zip:String,to:String,bytes:int,sha:String)->String:
@@ -247,7 +298,16 @@ func finish()->bool:
 		tell("failed","This is not an update.")
 		return false
 	tell("working","Installing version "+current,.2)
+	# The old version sees this file, and leaves the update folder alone.
+	var busy=here.stage.path_join("busy")
+	touch(busy)
+	var beat=Timer.new()
+	beat.timeout.connect(func():touch(busy))
+	add_child(beat)
+	beat.start(1.)
 	var problem=await aside(move_in.bind(here))
+	beat.free()
+	DirAccess.remove_absolute(busy)
 	if problem!="":
 		tell("failed",problem)
 		return false
@@ -256,11 +316,16 @@ func finish()->bool:
 
 func move_in(here:Dictionary)->String:
 	var items=[here.player] if system=="macOS" else listing(here.root)
-	# The player goes last: until then the old one still starts.
+	# The data and the player go first and next to each other: the old game
+	# cannot start between those two steps, so they are kept short.
 	if system!="macOS":
-		items.erase(here.player)
-		items.append(here.player)
+		for name in [here.player,"OpenPopulous3D.pck"]:
+			items.erase(name)
+			items.push_front(name)
 	var old=here.stage.path_join("old")
+	# An earlier try may have been cut off. Bring back what is missing.
+	for name in items:
+		if exists(old.path_join(name)) and !exists(here.target.path_join(name)):DirAccess.rename_absolute(old.path_join(name),here.target.path_join(name))
 	remove(old)
 	DirAccess.make_dir_recursive_absolute(old)
 	for i in items.size():
@@ -271,34 +336,44 @@ func move_in(here:Dictionary)->String:
 			return "The drive is full or read-only. The old version is unchanged."
 		tell.call_deferred("working","Installing version "+current,.2+.6*(i+1.)/items.size())
 	# The old version may still be closing. Windows holds its files until then.
+	var left=items.duplicate()
 	for attempt in 240:
-		if swap(here.target,old,items):return ""
+		if swap(here.target,old,left):return ""
+		if closing:break
 		OS.delay_msec(250)
-	for name in items:remove(here.target.path_join(name+FRESH))
-	return "The old version is still open. Close it and update again."
+	for attempt in 240:
+		if undo(here.target,old,items):
+			for name in items:remove(here.target.path_join(name+FRESH))
+			return "The old version is still open. Close it and update again."
+		OS.delay_msec(250)
+	stuck=true
+	return "The update could not finish. Your old files are in "+STAGE+"/old."
 
-# All or nothing. Whatever was moved goes back when one step fails.
-static func swap(target:String,old:String,items:Array)->bool:
-	var out=[]
-	var come=[]
+# One file at a time: the old one out, the new one in. 'left' keeps what is
+# still to do, so the next try goes on where this one stopped.
+static func swap(target:String,old:String,left:Array)->bool:
+	while !left.is_empty():
+		var path=target.path_join(left[0])
+		var back=old.path_join(left[0])
+		if exists(path) and DirAccess.rename_absolute(path,back)!=OK:return false
+		if DirAccess.rename_absolute(path+FRESH,path)!=OK:
+			# The old one waits in its place. If that fails too, the next try
+			# finds the place empty and only brings the new one in.
+			if exists(back) and !exists(path):DirAccess.rename_absolute(back,path)
+			return false
+		left.pop_front()
+	return true
+
+# Puts every old file back. True only when all of them are.
+static func undo(target:String,old:String,items:Array)->bool:
 	var good=true
 	for name in items:
 		var path=target.path_join(name)
-		if !exists(path):continue
-		if DirAccess.rename_absolute(path,old.path_join(name))!=OK:
-			good=false
-			break
-		out.append(name)
-	if good:
-		for name in items:
-			if DirAccess.rename_absolute(target.path_join(name+FRESH),target.path_join(name))!=OK:
-				good=false
-				break
-			come.append(name)
-	if good:return true
-	for name in come:DirAccess.rename_absolute(target.path_join(name),target.path_join(name+FRESH))
-	for name in out:DirAccess.rename_absolute(old.path_join(name),target.path_join(name))
-	return false
+		var back=old.path_join(name)
+		if !exists(back):continue
+		if exists(path) and DirAccess.rename_absolute(path,path+FRESH)!=OK:good=false
+		elif DirAccess.rename_absolute(back,path)!=OK:good=false
+	return good
 
 func copy(from:String,to:String)->bool:
 	if system=="macOS":return OS.execute("/usr/bin/ditto",[from,to])==0
@@ -331,28 +406,37 @@ static func engine(player:String)->String:
 func restart(words:Array)->bool:
 	var here=staged(OS.get_executable_path(),system)
 	if here.is_empty():return false
-	return OS.create_process(engine(here.target.path_join(here.player)),["--"]+words)>0
+	var head=["--headless"] if DisplayServer.get_name()=="headless" else []
+	return OS.create_process(engine(here.target.path_join(here.player)),head+["--"]+words)>0
 
 # Clears the update folder and half-made copies. Called by the version in place.
 func tidy():
 	var here=place(OS.get_executable_path(),system)
 	if here.is_empty() or OS.has_feature("editor") or !staged(OS.get_executable_path(),system).is_empty():return
-	if !DirAccess.dir_exists_absolute(here.home.path_join(STAGE)):return
+	if !DirAccess.dir_exists_absolute(here.home.path_join(STAGE)) or installing():return
 	await aside(func():
+		# A swap that was cut off can leave a place empty. The new file goes in.
+		for name in listing(here.home):
+			if name.ends_with(FRESH) and !exists(here.home.path_join(name.trim_suffix(FRESH))):DirAccess.rename_absolute(here.home.path_join(name),here.home.path_join(name.trim_suffix(FRESH)))
 		for i in 40:
-			if wipe(here.home):return
+			if wipe(here.home) or closing:return
 			OS.delay_msec(250))
 
 static func wipe(home:String)->bool:
 	if home=="":return true
 	var stage=home.path_join(STAGE)
+	for name in listing(stage.path_join("new/OpenPopulous3D"))+PLAYER.values()+["OpenPopulous3D.pck"]:remove(home.path_join(name+FRESH))
 	if DirAccess.dir_exists_absolute(stage):remove(stage)
-	for name in PLAYER.values()+["OpenPopulous3D.pck"]:remove(home.path_join(name+FRESH))
 	return !DirAccess.dir_exists_absolute(stage)
 
 static func remove(path:String):
 	# Only what this file made itself.
 	if !(STAGE in path or path.ends_with(FRESH)):return
+	# A link in this place is not ours: take the link away, never what it points to.
+	var around=DirAccess.open(path.get_base_dir())
+	if around!=null and around.is_link(path):
+		around.remove(path)
+		return
 	if DirAccess.dir_exists_absolute(path):
 		var door=DirAccess.open(path)
 		if door==null:return

@@ -224,7 +224,7 @@ Then leave them alone for a minute. Listen to the rain. Half the fun in 1998 was
 1. Have your own copy of **Populous: The Beginning** installed, or at least its installed folder on your computer.
 2. [Download](../../releases/latest) the zip for your system, unpack it and start **OpenPopulous3D**. Keep the files in the folder together.
    - **Windows** may warn you about an unknown publisher. Choose *More info*, then *Run anyway*.
-   - **macOS** 11 or newer. It refuses the first start. Open *System Settings → Privacy & Security* and choose *Open Anyway*.
+   - **macOS** 11 or newer. Drag `OpenPopulous3D.app` itself, not the folder around it, to *Applications* and open it there. It refuses the first start. Open *System Settings → Privacy & Security* and choose *Open Anyway*.
    - **Linux** needs a 64-bit Intel or AMD computer and a graphics driver with Vulkan.
 3. The launcher opens first. It finds your original game and shows the **Play** button.
 4. Choose **Campaign** and start **The First Beacon**. Drag a box around a few of your fighters with the left mouse button, then right-click West on the map to send them to the beacon.

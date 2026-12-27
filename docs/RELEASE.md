@@ -6,7 +6,7 @@ You need your own copy of **Populous: The Beginning** (GOG, Steam or the retail 
 
 **Windows** · Unpack `OpenPopulous3D-windows.zip` and start `OpenPopulous3D.exe`. Windows may warn you about an unknown publisher, because this free project has no paid signature: choose *More info*, then *Run anyway*.
 
-**macOS** (11 or newer, Apple silicon and Intel) · Unpack `OpenPopulous3D-macos.zip` and open the app. macOS will refuse the first time for the same reason: go to *System Settings → Privacy & Security* and choose *Open Anyway*.
+**macOS** (11 or newer, Apple silicon and Intel) · Unpack `OpenPopulous3D-macos.zip`, drag `OpenPopulous3D.app` itself, not the folder around it, to *Applications* and open it there. macOS will refuse the first time for the same reason: go to *System Settings → Privacy & Security* and choose *Open Anyway*.
 
 **Linux** (x86_64, Vulkan) · Unpack `OpenPopulous3D-linux.zip` and start `OpenPopulous3D.x86_64`.
 

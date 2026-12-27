@@ -25,6 +25,7 @@ var focus=-1
 var clock=.0
 var picker
 var gone=false
+var folder_note=""
 var plain:SystemFont
 
 static func options_path()->String:
@@ -42,6 +43,11 @@ func _ready():
 	updater.changed.connect(queue_redraw)
 	if finishing:
 		install_new()
+		return
+	if updater.installing():
+		updater.tell("ready","An update is being installed. The new version starts by itself.")
+		await get_tree().create_timer(4.).timeout
+		get_tree().quit()
 		return
 	var file=ConfigFile.new()
 	if options_path()!="" and file.load(options_path())==OK:auto_look=file.get_value("launcher","look",true)==true
@@ -75,6 +81,9 @@ func search():
 
 func install_new():
 	var good=await updater.finish()
+	if updater.stuck: # stay, so that the player can read where the old files are
+		get_tree().auto_accept_quit=true
+		return
 	await get_tree().create_timer(.6 if good else 6.).timeout
 	updater.restart(["--updated"] if good else [])
 	get_tree().quit()
@@ -95,7 +104,7 @@ func more_words():
 		"found":return "Update to "+updater.offer.version
 		"working":return "Cancel" if updater.rate<.87 else "Installing"
 		"ready":return "Restarting"
-		"failed":return "Try again" if updater.offer.is_empty() else "Download page"
+		"failed":return "Try again" if updater.offer.is_empty() or updater.retry else "Download page"
 	return "Look for updates"
 
 func usable(id):
@@ -117,6 +126,7 @@ func act(id):
 			"working":updater.cancel()
 			"failed":
 				if updater.offer.is_empty():updater.check()
+				elif updater.retry:fetch()
 				else:OS.shell_open(updater.PAGE)
 			_:updater.check()
 	elif id==2:
@@ -146,7 +156,7 @@ func choose():
 	add_child(picker)
 	picker.dir_selected.connect(func(dir):
 		owner_store=install.select_folder(dir,bank)
-		if !owned():updater.tell("latest","That folder is not an installed copy of Populous: The Beginning.")
+		folder_note="" if owned() else "That folder is not an installed copy of Populous: The Beginning."
 		close_picker())
 	picker.canceled.connect(close_picker)
 	picker.popup_centered_ratio(.66)
@@ -177,7 +187,10 @@ func _gui_input(event):
 		if hot>=0:focus=-1
 		mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if hot>=0 and usable(hot) else Control.CURSOR_ARROW
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
-		if event.pressed:pressed=under(event.position)
+		if event.pressed:
+			pressed=under(event.position)
+			# The second half of a double click would press what the button has just become.
+			if pressed==1 and event.double_click:pressed=-1
 		else:
 			var id=pressed
 			pressed=-1
@@ -280,7 +293,7 @@ func owner_line():
 		draw_polyline(PackedVector2Array([c+Vector2(-5,.5),c+Vector2(-1.4,4.4),c+Vector2(5.4,-4.2)]),ink(0x321920,1.),2.8,true)
 	else:
 		line(hand,"Your copy of Populous: The Beginning was not found",mid,y-31.,25,0xffdc86)
-		line(hand,ASK,mid,y,21,0xe4f0ef)
+		line(hand,ASK if folder_note=="" else folder_note,mid,y,21,0xe4f0ef if folder_note=="" else 0xffdc86)
 
 func foot():
 	var h=size.y/minf(size.x/VIEW.x,size.y/VIEW.y)

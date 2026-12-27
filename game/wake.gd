@@ -38,6 +38,7 @@ var cargo_count=0
 
 var stopping=false
 var handed_off=false
+var match_mark=""
 
 func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and !handed_off:
@@ -70,6 +71,7 @@ func exit_cover():
 # the operating system close notification. Pair pending resource requests
 # here too. Normal launches and interactive quits have none left.
 func _exit_tree():
+	if match_mark!="":DirAccess.remove_absolute(match_mark)
 	progress_lock.lock()
 	stop_reader=true
 	progress_lock.unlock()
@@ -177,6 +179,20 @@ func check_deck():
 	port.show_stage(SCENE_LOADING+.072*hull+.148*crew)
 	return true
 
+# The updater of a second window leaves the files alone while a match runs.
+func mark_match():
+	var Updater=load("res://updater.gd")
+	var here=Updater.place(OS.get_executable_path(),OS.get_name())
+	if here.is_empty() or OS.has_feature("editor"):return
+	match_mark=Updater.match_file(here.home)
+	Updater.touch(match_mark)
+	var beat=Timer.new()
+	beat.process_mode=Node.PROCESS_MODE_ALWAYS
+	beat.ignore_time_scale=true
+	beat.timeout.connect(func():Updater.touch(match_mark))
+	add_child(beat)
+	beat.start(5.)
+
 func _ready():
 	started=Time.get_ticks_msec()
 	var opts=OS.get_cmdline_user_args()
@@ -186,6 +202,14 @@ func _ready():
 	var probe=opts.has("--test-run") and opts.has("boot_probe")
 	if DisplayServer.get_name()=="headless" and (opts.has("--finish-update") or opts.has("--update-now")):
 		await quiet_update(opts.has("--finish-update"),!opts.has("--no-restart"))
+		return
+	if DisplayServer.get_name()=="headless" and opts.has("--updated"):
+		handed_off=true
+		var updater=load("res://updater.gd").new()
+		add_child(updater)
+		await updater.tidy()
+		print("UPDATE ",updater.current," runs from its own folder")
+		get_tree().quit()
 		return
 	if DisplayServer.get_name()=="headless" and !probe:
 		handed_off=true
@@ -204,7 +228,7 @@ func _ready():
 		var page=load("res://launcher.gd").new()
 		page.finishing=opts.has("--finish-update")
 		plane.add_child(page)
-		get_tree().auto_accept_quit=true
+		get_tree().auto_accept_quit=!page.finishing # nobody closes it halfway
 		await page.play
 		get_tree().auto_accept_quit=false
 		page.queue_free()
@@ -254,5 +278,6 @@ func _ready():
 
 	field.prototypes=ready_models
 	field.port=port
+	mark_match()
 	add_child(field)
 	print("LANDFALL model bank ",ready_models.size()," startup ms ",Time.get_ticks_msec()-started)

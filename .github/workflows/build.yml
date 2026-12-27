@@ -115,6 +115,9 @@ jobs:
           foreach($i in 1..90){Start-Sleep 2; if((Test-Path OpenPopulous3D\LICENSE) -and !(Select-String OUTDATED OpenPopulous3D\LICENSE -CaseSensitive -Quiet)){break}}
           Start-Sleep 5; Get-ChildItem OpenPopulous3D
           if((Select-String OUTDATED OpenPopulous3D\LICENSE -CaseSensitive -Quiet) -or !(Test-Path OpenPopulous3D\my_note.txt)){throw 'update did not finish'}
+          # Only the new version, started again in its place, clears the update folder.
+          foreach($i in 1..40){if(!(Test-Path OpenPopulous3D\OpenPopulous3D-update)){break}; Start-Sleep 1}
+          if(Test-Path OpenPopulous3D\OpenPopulous3D-update){throw 'the new version did not start again'}
           $p=Start-Process OpenPopulous3D\OpenPopulous3D.exe '--headless -- --smoke-test' -PassThru -Wait; exit $p.ExitCode
       - if: runner.os == 'Linux'
         run: |
@@ -126,11 +129,16 @@ jobs:
         timeout-minutes: 8
         run: |
           echo OUTDATED >> OpenPopulous3D/LICENSE; echo keep > OpenPopulous3D/my_note.txt
+          # A link in the place of the update folder must go, and what it points to must stay.
+          mkdir other; echo mine > other/keep.txt; ln -s "$PWD/other" OpenPopulous3D/OpenPopulous3D-update
           python3 source/.github/update_feed.py OpenPopulous3D-linux.zip & sleep 6
           OpenPopulous3D/OpenPopulous3D.x86_64 --headless -- --update-now --update-feed=http://127.0.0.1:8123
           for i in $(seq 60); do sleep 2; grep -q OUTDATED OpenPopulous3D/LICENSE || break; done
           sleep 5; ls -la OpenPopulous3D
-          if grep -q OUTDATED OpenPopulous3D/LICENSE || [ ! -f OpenPopulous3D/my_note.txt ]; then exit 1; fi
+          if grep -q OUTDATED OpenPopulous3D/LICENSE || [ ! -f OpenPopulous3D/my_note.txt ] || [ ! -f other/keep.txt ]; then exit 1; fi
+          # Only the new version, started again in its place, clears the update folder.
+          for i in $(seq 40); do test -d OpenPopulous3D/OpenPopulous3D-update || break; sleep 1; done
+          test ! -d OpenPopulous3D/OpenPopulous3D-update
           OpenPopulous3D/OpenPopulous3D.x86_64 --headless -- --smoke-test
       - if: runner.os == 'Linux'
         continue-on-error: true
@@ -152,6 +160,8 @@ jobs:
           app/OpenPopulous3D.app/Contents/MacOS/OpenPopulous3D --headless -- --update-now --update-feed=http://127.0.0.1:8123
           for i in $(seq 60); do sleep 2; test -f app/OpenPopulous3D.app/Contents/Resources/OLD.txt || break; done
           sleep 5; ls -la app; test ! -f app/OpenPopulous3D.app/Contents/Resources/OLD.txt
+          for i in $(seq 40); do test -d app/OpenPopulous3D-update || break; sleep 1; done
+          test ! -d app/OpenPopulous3D-update
           codesign --verify --deep --verbose=1 app/OpenPopulous3D.app
           app/OpenPopulous3D.app/Contents/MacOS/OpenPopulous3D --headless -- --smoke-test
       - if: runner.os == 'macOS'
