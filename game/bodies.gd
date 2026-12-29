@@ -561,8 +561,9 @@ func step(dt):
 			# Nobody carries on after the last moment of a match.
 			if result and b.grip!=null:let_go(b.actor,b.tow)
 			var far=b.points[0].distance_squared_to(g.cam.position)>2200.
+			var sim_far=false if g.get("mp_active") else far
 			var waterline=g.water.level(w.coords(b.points[0]),g.elapsed) if b.wet else .0
-			b.simulate(dt,many or far,waterline)
+			b.simulate(dt,many or sim_far,waterline)
 			if b.wet and !(b is Lay) and !b.dropped and !far:w.mirrors.below.wader(w,b.actor.model)
 			if b.dropped:
 				if !b.corpse and active.get(b.actor.id)==b:active.erase(b.actor.id)

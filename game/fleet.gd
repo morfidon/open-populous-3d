@@ -203,10 +203,13 @@ func plan(p,kind,side=0):
 	if slips:port=slips.berth(p,port,side,supply if !g.testing or side else null)
 	if port==null:return [null,"No free berth here. Aim further along the beach."]
 	return [port,""]
-func reason(p,kind):
-	if preview_key!=[kind,p,w.revision,g.testing] or Time.get_ticks_msec()>preview_tick:
-		var a=plan(p,kind)
-		preview_key=[kind,p,w.revision,g.testing]
+func reason(p,kind,side=0):
+	if side!=g.local_team:
+		var remote=plan(p,kind,side)
+		return remote[1]
+	if preview_key!=[kind,p,w.revision,g.testing,side] or Time.get_ticks_msec()>preview_tick:
+		var a=plan(p,kind,side)
+		preview_key=[kind,p,w.revision,g.testing,side]
 		preview_tick=Time.get_ticks_msec()+91
 		preview=a[0]
 		preview_msg=a[1]
@@ -225,7 +228,7 @@ func insert(kind,p,side):
 func launch(p,kind,side=0):
 	var request=plan(p,kind,side)
 	if request[0]==null:
-		if !side:g.reject(request[1])
+		if side==g.local_team:g.reject(request[1])
 		return false
 	var berth=request[0]
 	var c=insert(kind,berth.sea,side)
@@ -273,7 +276,8 @@ func select(c,manual=true):
 	g.cancel_target()
 	if manual:g.mixbus.pick("balloon" if c.air else "boat")
 func cycle():
-	var all=items.filter(func(c):return !c.team)
+	var me=g.local_team if g.mp_active else 0
+	var all=items.filter(func(c):return c.team==me)
 	if all.is_empty():
 		g.reject("Launch a skiff or a balloon on the Build tab.")
 		return
@@ -283,10 +287,11 @@ func cycle():
 	g.focus=c.p
 	g.zoom=19.
 func at_screen(s,allied=true):
+	var me=g.local_team if g.mp_active else 0
 	var chosen=null
 	var best=100.
 	for c in items:
-		if (allied and c.team) or !g.visible_at(c.p):continue
+		if (allied and c.team!=me) or !g.visible_at(c.p):continue
 		# A foreground rig under the lens must not take a click aimed
 		# through its cutaway. A new craft's launch fade is independent.
 		var v=art.frames.get(c.id)
@@ -319,8 +324,9 @@ func intent(p):
 		navigate(c,p)
 		return true
 	if g.chosen.is_empty():return false
+	var me=g.local_team if g.mp_active else 0
 	for c in items:
-		if !c.team and c.p.distance_to(p)<1.18:
+		if c.team==me and c.p.distance_to(p)<1.18:
 			request(c,g.chosen.duplicate())
 			return true
 	return false
@@ -943,7 +949,7 @@ func step(dt):
 		c.boarding=maxf(0.,c.boarding-dt)
 		c.touched=maxf(0.,c.touched-dt)
 		altitude(c,dt)
-		if c.air and !c.team:pursue(c)
+		if c.air and (g.mp_active or !c.team):pursue(c)
 		if c.phase=="moving":travel(c,dt)
 		else:
 			c.bank=move_toward(c.bank,.0,.68*dt)
@@ -965,7 +971,7 @@ func step(dt):
 				if !c.air:
 					if u.anim.current_animation!="aboard":art.sit(u)
 				elif u.anim.current_animation!="idle" and !basket.busy(c,u):u.anim.play("idle",.18,.74)
-		if c.air and !c.team and !c.passengers.is_empty():basket.step(c,dt)
+		if c.air and (g.mp_active or !c.team) and !c.passengers.is_empty():basket.step(c,dt)
 func _spill_on_shore(c,u,shore):
 	# A fatal release keeps the natural throw from its own side. For the
 	# surviving crew the same hit has a known patch of dry land nearby.

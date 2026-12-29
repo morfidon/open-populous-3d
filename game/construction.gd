@@ -29,16 +29,17 @@ var old_lodges=-1
 var advice=""
 var side=0 # twin_crew.gd builds for the other hearth with the same people
 
-func _init(game):
+func _init(game,team_side:int=0):
 	g=game
 	w=g.world
 	gear=g.craft
+	side=team_side
 
 func hearth()->Vector2:
-	return g.BASE
+	return g.RED if side else g.BASE
 
 func rows()->Array:
-	return g.lodges
+	return g.team_lodges[side] if g.get("team_lodges") else g.lodges
 
 func door_open()->bool:
 	return true

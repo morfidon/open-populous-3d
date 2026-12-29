@@ -63,8 +63,8 @@ func render(dt):
 
 # --- hooks for main.gd ------------------------------------------------------
 
-func held(id)->bool:
-	return Rules.on("stores") and stores.ready(id)
+func held(id,side=0)->bool:
+	return Rules.on("stores") and stores.ready(id,side)
 
 # Why a power cannot be used right now, beyond Light and its timer.
 func why(id)->String:

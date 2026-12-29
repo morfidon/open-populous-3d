@@ -256,7 +256,7 @@ func _farthest(origin,aim):
 		for i in 12:
 			var q=w.nearest(aim+Vector2.from_angle(TAU*i/12.)*r,2)
 			if q==null or !inside(q) or w.path(q,aim).is_empty():continue
-			var value=g.cam.global_position.distance_to(w.spot(q))
+			var value=origin.distance_to(q) if g.get("mp_active") else g.cam.global_position.distance_to(w.spot(q))
 			if value>merit:
 				merit=value
 				best=q
