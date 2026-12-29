@@ -8,6 +8,14 @@ on:
       replace_macos:
         description: "Release whose macOS download is replaced, for example v0.45.0. Empty: only build and test."
         default: ""
+      mac:
+        description: "The Mac that tests the build."
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
+      mac_library:
+        description: "Run whose compiled macOS library is used again, when native/ has not changed. Empty: compile it."
+        default: ""
 
 permissions:
   contents: read
@@ -22,17 +30,21 @@ jobs:
         include:
           - {os: windows-2022, name: windows}
           - {os: ubuntu-22.04, name: linux}
-          - {os: macos-15, name: macos}
+          - {os: "${{ inputs.mac_library && 'ubuntu-24.04' || 'macos-15' }}", name: macos}
     runs-on: ${{ matrix.os }}
+    permissions: {contents: read, actions: read}
     steps:
       - uses: actions/checkout@v6
         with: {sparse-checkout: native}
+      - if: matrix.name == 'macos' && inputs.mac_library != ''
+        uses: actions/download-artifact@v8
+        with: {name: native-macos, path: game/native, run-id: "${{ inputs.mac_library }}", github-token: "${{ github.token }}"}
       - if: runner.os == 'Windows'
         shell: cmd
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
           powershell -NoProfile -ExecutionPolicy Bypass -File native\build.ps1
-      - if: runner.os != 'Windows'
+      - if: runner.os != 'Windows' && !(matrix.name == 'macos' && inputs.mac_library != '')
         run: sh native/build.sh
       - uses: actions/upload-artifact@v7
         with:
@@ -92,7 +104,7 @@ jobs:
         include:
           - {os: windows-2022, name: windows}
           - {os: ubuntu-24.04, name: linux}
-          - {os: macos-15, name: macos}
+          - {os: "${{ inputs.mac || 'macos-15' }}", name: macos}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -165,14 +177,14 @@ jobs:
           mkdir -p "$game/levels" "$game/Sound"
           mkfile -n 1500000 "$game/D3DPopTB.exe"; mkfile -n 192137 "$game/levels/levl2001.dat"; mkfile -n 5100000 "$game/Sound/Soundd2.sdt"
           echo '{"gameId":"1207659027"}' > "$game/goggame-1207659027.info"
-          run() { app/OpenPopulous3D.app/Contents/MacOS/OpenPopulous3D --audio-driver Dummy -- --launcher-test "$@" 2>&1 | tee found.txt; }
-          run "folder=$bottles/My Games/drive_c" "shot=$PWD/shot-macos-found.png"
-          grep -q "original game: GOG, button: Play" found.txt
-          grep -q 'chosen folder: \["GOG", ".*/GOG Games/Populous - The Beginning"\]' found.txt
+          run() { app/OpenPopulous3D.app/Contents/MacOS/OpenPopulous3D --headless -- --find-original "$@" 2>&1 | tee found.txt; }
+          run "folder=$bottles/My Games/drive_c"
+          grep -q 'found: \["GOG", ".*/CrossOver/Bottles/My Games/drive_c/GOG Games/Populous - The Beginning"\]' found.txt
+          grep -q 'chosen: \["GOG", ".*/GOG Games/Populous - The Beginning"\]' found.txt
           rm -rf "$HOME/Library/Application Support/CrossOver"
           run "folder=$PWD"
-          grep -q "original game: not found, button: Choose folder" found.txt
-          grep -q 'chosen folder: \["", ""\]' found.txt
+          grep -q 'found: \["", ""\]' found.txt
+          grep -q 'chosen: \["", ""\]' found.txt
       - if: runner.os == 'macOS'
         name: Update itself
         timeout-minutes: 8

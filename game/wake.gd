@@ -147,6 +147,16 @@ func quiet_update(finishing:bool,restart:bool):
 		else:good=updater.state=="latest"
 	get_tree().quit(0 if good else 1)
 
+# The search for the original without a window, changes nothing:
+# OpenPopulous3D --headless -- --find-original folder=<a folder to choose>
+func quiet_search():
+	handed_off=true
+	var install=load("res://install.gd").new()
+	print("ORIGINAL found: ",install.find_game(null))
+	for word in OS.get_cmdline_user_args():
+		if word.begins_with("folder="):print("ORIGINAL chosen: ",install.select_folder(word.substr(7),null))
+	get_tree().quit()
+
 func check_deck():
 	if reader.is_started() and !reader.is_alive():
 		scene_asset=reader.wait_to_finish()
@@ -202,6 +212,9 @@ func _ready():
 	var probe=opts.has("--test-run") and opts.has("boot_probe")
 	if DisplayServer.get_name()=="headless" and (opts.has("--finish-update") or opts.has("--update-now")):
 		await quiet_update(opts.has("--finish-update"),!opts.has("--no-restart"))
+		return
+	if DisplayServer.get_name()=="headless" and opts.has("--find-original"):
+		quiet_search()
 		return
 	if DisplayServer.get_name()=="headless" and opts.has("--updated"):
 		handed_off=true

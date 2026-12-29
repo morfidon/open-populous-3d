@@ -70,8 +70,6 @@ func self_test():
 	for word in OS.get_cmdline_user_args():
 		if word.begins_with("shot="):get_viewport().get_texture().get_image().save_png(word.substr(5))
 	print("LAUNCHER original game: ",owner_store[0] if owned() else "not found",", button: ",main_words(),", update: ",updater.state," ",updater.note)
-	for word in OS.get_cmdline_user_args():
-		if word.begins_with("folder="):print("LAUNCHER chosen folder: ",install.select_folder(word.substr(7),null))
 	if OS.get_cmdline_user_args().has("press-play"):act(0)
 	elif updater.state=="found":fetch()
 	else:get_tree().quit()
