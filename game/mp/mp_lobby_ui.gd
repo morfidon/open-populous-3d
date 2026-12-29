@@ -716,7 +716,8 @@ func _submit_game_chat(txt: String) -> void:
 
 func _on_chat_received(team: int, sender: String, text: String) -> void:
 	var hex := "#6697fc" if team == 0 else "#ff7a63"
-	var line := "[color=%s][b]%s:[/b][/color] %s\n" % [hex, sender, text.replace("[", "[lb]")]
+	var safe_sender := sender.replace("[", "[lb]")
+	var line := "[color=%s][b]%s:[/b][/color] %s\n" % [hex, safe_sender, text.replace("[", "[lb]")]
 	if _lobby_chat_log:
 		_lobby_chat_log.append_text(line)
 	if _game_chat_log:

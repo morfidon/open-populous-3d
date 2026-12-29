@@ -499,9 +499,11 @@ func _rebuild_team_lodges(saved_both: Array) -> void:
 			if is_instance_valid(l.get("node")):
 				existing_nodes[l.p] = l.node
 		g.team_lodges[side].clear()
+		var kept_positions: Dictionary = {}
 		var base_home: Vector2 = g.get_home(side)
 		for row in saved_both[side]:
 			var p: Vector2 = row.p
+			kept_positions[p] = true
 			var node = existing_nodes.get(p, null)
 			if node == null:
 				var found = g.outposts.post(p, side) if g.outposts else null
@@ -515,6 +517,12 @@ func _rebuild_team_lodges(saved_both: Array) -> void:
 			if row.has("crew"):
 				entry["crew"] = row.crew.duplicate(true)
 			g.team_lodges[side].append(entry)
+		# Remove any initial/stale lodge that was destroyed on Host prior to resync.
+		for old_p in existing_nodes:
+			if !kept_positions.has(old_p) and g.outposts:
+				var stale_post = g.outposts.post(old_p, side)
+				if stale_post:
+					g.outposts.break_up(stale_post, Vector2.ZERO, true)
 		if g.constructions.size() > side and g.constructions[side] != null:
 			g.constructions[side].restore()
 
@@ -697,19 +705,11 @@ func _on_peer_connected(_peer_id: int) -> void:
 	countdown_left = 0
 	_sfx("ready", .45)
 	if is_host() and session_state == "playing" and opponent_disconnected:
+		# Wait for Guest's "hello" packet so protocol version is verified once before sending "rejoin".
 		opponent_disconnected = false
 		reconnect_count += 1
 		if g:
-			g.inform("Opponent reconnected! Sending live match snapshot...", 4.0)
-		_send_packet({
-			"m": "rejoin",
-			"v": PROTOCOL_VERSION,
-			"mode": mode,
-			"seed": match_seed,
-			"host_team": host_team,
-			"delay": input_delay,
-			"auto_delay": auto_delay
-		}, true)
+			g.inform("Opponent reconnected! Verifying handshake...", 4.0)
 		lobby_updated.emit()
 		return
 	local_ready = false

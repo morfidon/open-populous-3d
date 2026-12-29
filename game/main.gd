@@ -2179,7 +2179,7 @@ func finish(won):
 	hud.visible=true
 	state="won" if won else "lost"
 	final_t=0.
-	result_wait=1.53 if hp<=.0 or (expedition and village and village.red_health<=.0) else .0
+	result_wait=1.53 if hp<=.0 or (mp_active and team_hp[1]<=.0) or (expedition and village and village.red_health<=.0) else .0
 	mixbus.hot=false
 	if won:
 		victory_line="wontide" if expedition else "wontwin"
@@ -2191,7 +2191,7 @@ func finish(won):
 	chosen.clear()
 	drag=null
 	rotating=false
-	focus=tide.final_focus if expedition and tide else (GATES[1] if won else BASE)
+	focus=tide.final_focus if expedition and tide else (GATES[1] if won else get_home(local_team if mp_active else 0))
 	zoom=20.
 	board.process_mode=Node.PROCESS_MODE_DISABLED
 	celebration=preload("res://celebration.gd").new(self,result_wait) if won and story.is_empty() else null

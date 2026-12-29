@@ -201,6 +201,15 @@ static func decode_manual_token(token: String) -> Dictionary:
 func _setup_rtc(create_offer: bool) -> void:
 	if !_rtc_available:
 		return
+	if dc_reliable != null:
+		dc_reliable.close()
+		dc_reliable = null
+	if dc_unreliable != null:
+		dc_unreliable.close()
+		dc_unreliable = null
+	if rtc != null:
+		rtc.close()
+		rtc = null
 	rtc = ClassDB.instantiate("WebRTCPeerConnection")
 	rtc.initialize({"iceServers": [{"urls": DEFAULT_STUN_SERVERS}]})
 	rtc.session_description_created.connect(_on_sdp_created)
