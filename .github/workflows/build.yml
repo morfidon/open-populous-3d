@@ -4,6 +4,10 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      replace_macos:
+        description: "Release whose macOS download is replaced, for example v0.45.0. Empty: only build and test."
+        default: ""
 
 permissions:
   contents: read
@@ -152,6 +156,24 @@ jobs:
           app=$(ls -d app/*.app); codesign --verify --deep --verbose=1 "$app"
           "$app/Contents/MacOS/OpenPopulous3D" --headless -- --smoke-test
       - if: runner.os == 'macOS'
+        name: Find the original game in CrossOver
+        timeout-minutes: 8
+        run: |
+          # Empty files of the right size in the place where CrossOver keeps its games.
+          bottles="$HOME/Library/Application Support/CrossOver/Bottles"
+          game="$bottles/My Games/drive_c/GOG Games/Populous - The Beginning"
+          mkdir -p "$game/levels" "$game/Sound"
+          mkfile -n 1500000 "$game/D3DPopTB.exe"; mkfile -n 192137 "$game/levels/levl2001.dat"; mkfile -n 5100000 "$game/Sound/Soundd2.sdt"
+          echo '{"gameId":"1207659027"}' > "$game/goggame-1207659027.info"
+          run() { app/OpenPopulous3D.app/Contents/MacOS/OpenPopulous3D --audio-driver Dummy -- --launcher-test "$@" 2>&1 | tee found.txt; }
+          run "folder=$bottles/My Games/drive_c" "shot=$PWD/shot-macos-found.png"
+          grep -q "original game: GOG, button: Play" found.txt
+          grep -q 'chosen folder: \["GOG", ".*/GOG Games/Populous - The Beginning"\]' found.txt
+          rm -rf "$HOME/Library/Application Support/CrossOver"
+          run "folder=$PWD"
+          grep -q "original game: not found, button: Choose folder" found.txt
+          grep -q 'chosen folder: \["", ""\]' found.txt
+      - if: runner.os == 'macOS'
         name: Update itself
         timeout-minutes: 8
         run: |
@@ -174,6 +196,35 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with: {name: "shot-${{ matrix.name }}", path: "shot-*.png", if-no-files-found: ignore}
+
+  replace-macos:
+    if: github.event_name == 'workflow_dispatch' && inputs.replace_macos != ''
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    env:
+      GH_TOKEN: "${{ github.token }}"
+      GH_REPO: "${{ github.repository }}"
+      TAG: "${{ inputs.replace_macos }}"
+      FILE: OpenPopulous3D-macos.zip
+    steps:
+      - uses: actions/checkout@v6
+        with: {sparse-checkout: docs}
+      - uses: actions/download-artifact@v8
+        with: {name: packages, path: out}
+      - run: |
+          mkdir before
+          gh release download "$TAG" -D before -p $FILE -p SHA256SUMS.txt
+          (cd before && sha256sum --ignore-missing -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v7
+        with: {name: macos-before, path: before, compression-level: 0, retention-days: 90}
+      - run: |
+          set -e
+          mkdir new && mv out/$FILE new/
+          grep -v " $FILE\$" before/SHA256SUMS.txt > new/SHA256SUMS.txt
+          (cd new && sha256sum $FILE >> SHA256SUMS.txt && sort -k2 -o SHA256SUMS.txt SHA256SUMS.txt && cat SHA256SUMS.txt && test $(wc -l < SHA256SUMS.txt) = 3)
+          for i in 1 2 3; do gh release upload "$TAG" new/$FILE new/SHA256SUMS.txt --clobber && break; test $i != 3; sleep 20; done
+          gh release edit "$TAG" --notes-file docs/RELEASE.md
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

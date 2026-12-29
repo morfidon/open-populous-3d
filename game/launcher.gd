@@ -70,6 +70,8 @@ func self_test():
 	for word in OS.get_cmdline_user_args():
 		if word.begins_with("shot="):get_viewport().get_texture().get_image().save_png(word.substr(5))
 	print("LAUNCHER original game: ",owner_store[0] if owned() else "not found",", button: ",main_words(),", update: ",updater.state," ",updater.note)
+	for word in OS.get_cmdline_user_args():
+		if word.begins_with("folder="):print("LAUNCHER chosen folder: ",install.select_folder(word.substr(7),null))
 	if OS.get_cmdline_user_args().has("press-play"):act(0)
 	elif updater.state=="found":fetch()
 	else:get_tree().quit()
@@ -156,7 +158,7 @@ func choose():
 	add_child(picker)
 	picker.dir_selected.connect(func(dir):
 		owner_store=install.select_folder(dir,bank)
-		folder_note="" if owned() else "That folder is not an installed copy of Populous: The Beginning."
+		folder_note="" if owned() else "No installed copy of the original in there. Choose the folder that has D3DPopTB.exe in it."
 		close_picker())
 	picker.canceled.connect(close_picker)
 	picker.popup_centered_ratio(.66)

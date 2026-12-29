@@ -216,6 +216,8 @@ func retail_candidates()->Array:
 	# Avoid guessing drive letters in direct editor launches with no volume list.
 	for letter in volumes:
 		add_path(paths,letter+":/Bullfrog/Populous")
+	for drive in drives():
+		for folder in ["Program Files (x86)/Bullfrog/Populous","Program Files/Bullfrog/Populous","Bullfrog/Populous"]:add_path(paths,drive.path_join(folder))
 	return paths
 
 func matches_stock(dir:String,files:Array)->int:
@@ -270,6 +272,69 @@ func check(dir:String,expected:String="")->String:
 	if retail_layout(path):return "CD"
 	return ""
 
+# Mac and Linux players keep the Windows game in a bottle: a folder that holds
+# a small Windows drive. Only the usual places are read.
+const BOTTLES={
+	"macOS":["~/Library/Application Support/CrossOver/Bottles"],
+	"Linux":["~/.cxoffice","~/Games","~/Games/Heroic/Prefixes","~/Games/Heroic/Prefixes/default","~/.local/share/bottles/bottles"]}
+
+static func folders(path:String)->Array:
+	var dir=DirAccess.open(path) if DirAccess.dir_exists_absolute(path) else null
+	if dir==null:return []
+	dir.include_hidden=true
+	var names=Array(dir.get_directories())
+	names.sort()
+	return names.filter(func(leaf):return !dir.is_link(leaf))
+
+static func bottle_drives(places:Array)->Array:
+	var drives=[]
+	for place in places:
+		for leaf in folders(place):
+			var drive=place.path_join(leaf).path_join("drive_c")
+			if DirAccess.dir_exists_absolute(drive):drives.append(drive)
+	return drives
+
+static func drives()->Array:
+	var home=OS.get_environment("HOME")
+	if OS.get_name()=="Windows" or home.is_empty():return []
+	var found=bottle_drives(BOTTLES.get(OS.get_name(),[]).map(func(place):return home.path_join(place.trim_prefix("~/"))))
+	var plain=home.path_join(".wine/drive_c")
+	if DirAccess.dir_exists_absolute(plain):found.append(plain)
+	return found
+
+# GOG lets the player name the folder, so look at each game beside it.
+static func bottle_gog(drive:String)->Array:
+	var paths=[]
+	for shelf in ["GOG Games","Program Files (x86)/GOG Galaxy/Games","Program Files/GOG Galaxy/Games","Program Files (x86)/GOG.com","Program Files (x86)","Program Files"]:
+		for leaf in folders(drive.path_join(shelf)):add_path(paths,drive.path_join(shelf).path_join(leaf))
+	for leaf in folders(drive):add_path(paths,drive.path_join(leaf))
+	return paths
+
+# A player may point at the folder around the game, or at one inside it.
+func look_around(dir:String)->Array:
+	var root=local_path(dir)
+	if root.is_empty():return ["",""]
+	var up=root
+	for step in 3:
+		var store=check(up)
+		if store!="":return [store,up]
+		if up.get_base_dir()==up:break
+		up=up.get_base_dir()
+	var row=[root]
+	var seen=0
+	for depth in 6:
+		var next=[]
+		for at in row:
+			for leaf in folders(at):
+				seen+=1
+				if seen>4000:return ["",""]
+				var path=at.path_join(leaf)
+				var store=check(path)
+				if store!="":return [store,path]
+				next.append(path)
+		row=next
+	return ["",""]
+
 func steam_candidates(report=null)->Array:
 	var clients=[]
 	var games=[]
@@ -291,6 +356,8 @@ func steam_candidates(report=null)->Array:
 		if !program.is_empty():add_path(clients,program.path_join("Steam"))
 	if OS.get_name()!="Windows":
 		for folder in ["~/.steam/steam","~/.local/share/Steam","~/.var/app/com.valvesoftware.Steam/.local/share/Steam","~/Library/Application Support/Steam"]:add_path(clients,folder)
+		for drive in drives():
+			for folder in ["Program Files (x86)/Steam","Program Files/Steam"]:add_path(clients,drive.path_join(folder))
 	var roots=clients.duplicate()
 	var catalogs=0
 	var parsed=0
@@ -320,8 +387,9 @@ func steam_candidates(report=null)->Array:
 # Store only a user-picked location in the player's versioned profile.
 # Its files and metadata must pass check() again on every launch and match.
 func select_folder(dir:String,bank)->Array:
-	var root=local_path(dir)
-	var store=check(root)
+	var hit=look_around(dir)
+	var store=hit[0]
+	var root=hit[1]
 	if store=="":return ["",""]
 	if bank and bank.write_enabled and !bank.diagnostic:
 		var records=bank.scan("location")
@@ -345,6 +413,8 @@ func gog_candidates()->Array:
 				add_path(paths,registry(root+hint[0],hint[1]))
 	for folder in ["C:/GOG Games/Populous 3","D:/GOG Games/Populous 3","E:/GOG Games/Populous 3"]:
 		add_path(paths,folder)
+	for drive in drives():
+		for folder in bottle_gog(drive):add_path(paths,folder)
 	return paths
 
 func find_game(bank=null):
