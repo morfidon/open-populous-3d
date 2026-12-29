@@ -68,14 +68,14 @@ func count(side):
 		if u and u.hp>.0 and u.team==side:n+=1
 	return n
 
-func queued():
+func queued(side=0):
 	var n=0
-	for job in g.training:
+	for job in g.get_training(side):
 		if job.role==ROLE:n+=1
 	return n
 
-func why():
-	if count(0)+queued()>=LIMIT:return "Three spies at most. One more would be a crowd."
+func why(side=0):
+	if count(side)+queued(side)>=LIMIT:return "Three spies at most. One more would be a crowd."
 	return ""
 
 func disguised(u):

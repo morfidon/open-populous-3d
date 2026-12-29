@@ -222,7 +222,7 @@ func _open(row):
 	var freed=[]
 	if row.camp>=0:
 		for s in g.omens.settlers:
-			if s.camp!=row.camp or s.state!="free" or (side==0 and g.player_count>=96):continue
+			if s.camp!=row.camp or s.state!="free" or ((g.mp_active or side==0) and g.get_unit_count(side)>=96):continue
 			var u=g.spawn(s.p,side,false,"hand" if g.expedition else "guardian")
 			if u==null:continue
 			u.yaw=s.yaw

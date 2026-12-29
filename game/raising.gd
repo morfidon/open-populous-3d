@@ -115,16 +115,18 @@ func give_up(c,broken):
 	if broken and g.visible_at(c.p):
 		for i in 6:g.contact(c.p+Vector2.from_angle(i*1.05)*(.25+.15*(i%3)),"timber",Vector2.from_angle(i*1.05),.9,.35)
 	g.mixbus.spot("hit" if broken else "carry",c.p,.6,.3,c.id)
-	if c.team:return
-	var before=g.mana
-	g.village.wood[0]+=back.x
-	g.mana=minf(150.,g.mana+back.y)
-	g.village.update_pile(0)
-	var name0="Balloon" if c.air else "Skiff"
-	var text=name0+(" lost before it was ready" if broken else " cancelled")
-	if back!=Vector2i.ZERO:text+="   /   %d timber and %s light salvaged"%[back.x,g.village.refund_label(g.mana-before)]
-	if broken:g.reject(text)
-	else:g.inform(text)
+	if !g.mp_active and c.team:return
+	var side:int=c.team
+	var before:float=g.get_mana(side)
+	g.village.wood[side]+=back.x
+	g.set_mana(side,minf(150.,before+back.y))
+	g.village.update_pile(side)
+	if side==(g.local_team if g.mp_active else 0):
+		var name0="Balloon" if c.air else "Skiff"
+		var text=name0+(" lost before it was ready" if broken else " cancelled")
+		if back!=Vector2i.ZERO:text+="   /   %d timber and %s light salvaged"%[back.x,g.village.refund_label(g.get_mana(side)-before)]
+		if broken:g.reject(text)
+		else:g.inform(text)
 
 # The strip under the map while such a craft is selected, like that of a building.
 func strip(h,x,top,c):

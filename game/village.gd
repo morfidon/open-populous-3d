@@ -139,7 +139,7 @@ func requirement(id,side=0):
 	if item.get("hall",false) and !halls[side]:return "Complete a hall first."
 	if item.get("dye",false):
 		if !dyes[side]:return "Build a dye house first."
-		var full=g.covert.why() if g.get("covert") and side==0 else ""
+		var full=g.covert.why(side) if g.get("covert") else ""
 		if full!="":return full
 	if item.get("wood",0)>wood[side]:return "You need "+str(item.wood)+" timber."
 	if item.kind in ["build","upgrade"] and hand_count[side]==0:return "Train a builder to work on this site."
@@ -665,13 +665,14 @@ func collapse(s,salvage=false,velocity=Vector2.ZERO,cause="impact"):
 	visuals.erase(s.id)
 	capacity()
 func unspent_refund(s)->Vector2i:
-	if !s or s.team or s.kind=="hearth" or s.state not in ["building","upgrading"] or s.duration<=.0:return Vector2i.ZERO
+	if !s or (!g.mp_active and s.team) or s.kind=="hearth" or s.state not in ["building","upgrading"] or s.duration<=.0:return Vector2i.ZERO
 	var unspent=clampf(1.-s.progress/s.duration,.0,1.)
 	return Vector2i(floori(s.paid*unspent*.8),floori(s.paid_light*unspent*.8))
 
 func salvage(s)->Vector2:
 	var raw=unspent_refund(s)
-	return Vector2(raw.x,minf(raw.y,maxf(.0,150.-g.mana)))
+	var cur_mana:float=g.get_mana(s.team) if s else g.mana
+	return Vector2(raw.x,minf(raw.y,maxf(.0,150.-cur_mana)))
 
 func refund_label(amount)->String:
 	if amount>.0 and amount<.01:return "<0.01"
@@ -681,15 +682,16 @@ func refund_label(amount)->String:
 	return "%.2f"%amount
 
 func bring_back(s):
-	if s.team or s.kind=="hearth" or s.state not in ["building","upgrading"]:return
+	if (!g.mp_active and s.team) or s.kind=="hearth" or s.state not in ["building","upgrading"]:return
 	# Keep the actual credit in double precision. A display vector
 	# could leave 149.999999 light instead of reaching the cap.
+	var side:int=s.team
 	var value=unspent_refund(s)
 	var lumber=value.x
-	var before=g.mana
-	wood[0]+=lumber
-	g.mana=minf(150.,g.mana+value.y)
-	var light=refund_label(g.mana-before)
+	var before:float=g.get_mana(side)
+	wood[side]+=lumber
+	g.set_mana(side,minf(150.,before+value.y))
+	var light=refund_label(g.get_mana(side)-before)
 	if s.state=="upgrading":
 		var pending=s.has("frame_done")
 		disband(s,pending)
@@ -702,9 +704,10 @@ func bring_back(s):
 			v.frame=[]
 			v.fill=[]
 	else:collapse(s,true)
-	update_pile(0)
+	update_pile(side)
 	g.mixbus.spot("carry",s.p,.42,.3)
-	g.inform("Site cancelled   /   %d timber and %s light salvaged"%[lumber,light])
+	if side==(g.local_team if g.mp_active else 0):
+		g.inform("Site cancelled   /   %d timber and %s light salvaged"%[lumber,light])
 func cancel_site(site_id=0,side=-1):
 	if g.get("journal_hook"):g.trace_intent("cancel_site")
 	var target_id=site_id if site_id>0 else selected

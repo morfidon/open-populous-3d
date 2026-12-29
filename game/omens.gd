@@ -166,35 +166,37 @@ func welcome(s,side=0):
 # not a projected cursor, and take a snapshot of the existing roster so a
 # newly recruited unit cannot chain across multiple camps on the same tick.
 func meet_neighbours():
-	var room=beds() if g.stage_index>=0 else 96-g.player_count-g.training.size()-int(g.respawn>0.)
-	if room<=0:return
+	var sides_list=[0,1] if g.mp_active else [0]
 	var visitors=g.units.size()
 	var army=g.combat.army if g.combat else null
 	if army:army.sync()
-	for s in settlers:
-		if s.state!="free" or !w.passable(s.p):continue
-		var reached=false
-		if army and army.near(0,s.p,.9604)<0:continue
-		for i in visitors:
-			var u=g.units[i]
-			if u.team or u.get("mustered",false) or u.p.distance_squared_to(s.p)>.9604:continue
-			if u.trance or u.panic or u.transport or !ground(u):continue
-			if !w.passable(s.p.lerp(u.p,.5)) or absf(w.altitude(s.p)-w.altitude(u.p))>.83:continue
-			reached=true
-			break
-		if !reached:continue
-		var n=0
-		for peer in settlers:
-			if peer.camp!=s.camp or peer.state!="free" or peer.p.distance_squared_to(s.p)>2.89:continue
-			if !w.passable(peer.p.lerp(s.p,.5)):continue
-			if welcome(peer):
-				n+=1
-				room-=1
+	for side in sides_list:
+		var room=beds(side) if g.stage_index>=0 else 96-g.get_unit_count(side)-g.get_training(side).size()-int(g.get_respawn(side)>0.)
+		if room<=0:continue
+		for s in settlers:
+			if s.state!="free" or !w.passable(s.p):continue
+			var reached=false
+			if army and army.near(side,s.p,.9604)<0:continue
+			for i in visitors:
+				var u=g.units[i]
+				if u.team!=side or u.get("mustered",false) or u.p.distance_squared_to(s.p)>.9604:continue
+				if u.trance or u.panic or u.transport or !ground(u):continue
+				if !w.passable(s.p.lerp(u.p,.5)) or absf(w.altitude(s.p)-w.altitude(u.p))>.83:continue
+				reached=true
+				break
+			if !reached:continue
+			var n=0
+			for peer in settlers:
+				if peer.camp!=s.camp or peer.state!="free" or peer.p.distance_squared_to(s.p)>2.89:continue
+				if !w.passable(peer.p.lerp(s.p,.5)):continue
+				if welcome(peer,side):
+					n+=1
+					room-=1
+				if room<=0:break
+			if n and side==(g.local_team if g.mp_active else 0):
+				g.mixbus.welcome(s.p,"camp",n)
+				g.inform(("A builder joined you" if g.expedition else "A guardian joined you") if n==1 else ("%d builders joined you" if g.expedition else "%d guardians joined you")%n,2.4)
 			if room<=0:break
-		if n:
-			g.mixbus.welcome(s.p,"camp",n)
-			g.inform(("A builder joined you" if g.expedition else "A guardian joined you") if n==1 else ("%d builders joined you" if g.expedition else "%d guardians joined you")%n,2.4)
-		if room<=0:return
 
 func cast(id,p,side=0):
 	var r=g.A.ACTIONS[id].radius
@@ -296,7 +298,9 @@ func stop(u):
 	g.combat.unpin(u)
 	if g.fleet:g.fleet.release(u)
 	if g.expedition and u.role=="hand":g.village.clear_job(u)
-	if u==g.leader:g.casting.clear(false)
+	if u.hero:
+		var c_obj=g.get_casting(u.team)
+		if c_obj:c_obj.clear(false)
 	u.index=0
 	u.route=PackedVector2Array()
 	u.order=false

@@ -507,9 +507,11 @@ func construct(l,dt):
 	complete(l)
 
 func complete(_l):
-	g.limit+=BED
-	g.mixbus.say("camp")
-	g.inform("Lodge complete   /   Four new beds")
+	if g.mp_active:g.team_limit[side]+=BED
+	else:g.limit+=BED
+	if side==(g.local_team if g.mp_active else 0):
+		g.mixbus.say("camp")
+		g.inform("Lodge complete   /   Four new beds")
 	previous=Vector2.INF
 
 func retry(l,v):
@@ -535,10 +537,12 @@ func retry(l,v):
 	return false
 
 func give_up(l):
-	var refund=mini(floori(150.-g.mana),floori(g.A.ACTIONS.lodge.light*l.time/BUILD_TIME))
-	g.mana+=maxi(0,refund)
+	var cur_mana:float=g.get_mana(side)
+	var refund=mini(floori(150.-cur_mana),floori(g.A.ACTIONS.lodge.light*l.time/BUILD_TIME))
+	g.set_mana(side,cur_mana+maxi(0,refund))
 	g.outposts.break_up(g.outposts.post(l.p,side),Vector2.ZERO,false,"withdrawn")
-	g.inform("No dry route. Lodge cancelled.   /   %d Light returned."%maxi(0,refund),4.3)
+	if side==(g.local_team if g.mp_active else 0):
+		g.inform("No dry route. Lodge cancelled.   /   %d Light returned."%maxi(0,refund),4.3)
 
 func advance(l,dt):
 	var c=l.crew

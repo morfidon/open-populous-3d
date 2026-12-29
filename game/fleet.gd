@@ -783,7 +783,7 @@ func boarding(c):
 			continue
 		if u.air>0 or u.stun>0:continue
 		# Keep the reserved berth while the navigator completes her gesture.
-		if u==g.leader and u.cast>.0:continue
+		if u.hero and u.cast>.0:continue
 		var dist=u.p.distance_squared_to(c.dock)
 		var ready=dist<.11 or (dist<.61 and u.index>=u.route.size())
 		var aligned=c.air or (c.hatch>=.995 and c.reef>=.954 and absf(angle_difference(c.heading,dock_angle(c)))<.081)
