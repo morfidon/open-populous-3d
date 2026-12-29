@@ -16,6 +16,9 @@ on:
       mac_library:
         description: "Run whose compiled macOS library is used again, when native/ has not changed. Empty: compile it."
         default: ""
+      packages_run:
+        description: "Run whose finished packages are used for the replacement. Nothing is built or tested again."
+        default: ""
 
 permissions:
   contents: read
@@ -25,6 +28,7 @@ env:
 
 jobs:
   native:
+    if: inputs.packages_run == ''
     strategy:
       matrix:
         include:
@@ -210,10 +214,10 @@ jobs:
         with: {name: "shot-${{ matrix.name }}", path: "shot-*.png", if-no-files-found: ignore}
 
   replace-macos:
-    if: github.event_name == 'workflow_dispatch' && inputs.replace_macos != ''
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.replace_macos != '' && (needs.test.result == 'success' || inputs.packages_run != '')
     needs: test
     runs-on: ubuntu-24.04
-    permissions: {contents: write}
+    permissions: {contents: write, actions: read}
     env:
       GH_TOKEN: "${{ github.token }}"
       GH_REPO: "${{ github.repository }}"
@@ -223,8 +227,9 @@ jobs:
       - uses: actions/checkout@v6
         with: {sparse-checkout: docs}
       - uses: actions/download-artifact@v8
-        with: {name: packages, path: out}
+        with: {name: packages, path: out, run-id: "${{ inputs.packages_run || github.run_id }}", github-token: "${{ github.token }}"}
       - run: |
+          (cd out && sha256sum -c SHA256SUMS.txt)
           mkdir before
           gh release download "$TAG" -D before -p $FILE -p SHA256SUMS.txt
           (cd before && sha256sum --ignore-missing -c SHA256SUMS.txt)
