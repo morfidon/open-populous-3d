@@ -291,20 +291,39 @@ func structures(data):
 	if g.combat and g.combat.get("watch"):g.combat.watch.next_id=data.climate.next_tower
 	var moved=seat_guards(data)
 	var initial={}
-	for l in g.lodges:initial[l.p]=l.node
-	g.lodges.clear()
-	for l in data.lodges:
-		if initial.has(l.p) and l.get("original",true):
-			l.node=initial[l.p]
-			initial.erase(l.p)
-		else:
-			l.node=g.building("house",l.p,1.045,0,PI/2-(g.BASE-l.p).angle(),true)
-		if !crew and l.time>.0:l.node.scale=Vector3.ONE*lerpf(.04,1.045,smoothstep(0.,36.,36.-l.time))
-		g.lodges.append(l)
-	if !g.expedition:
-		for orphan in initial.values():orphan.visible=false
-		if g.get("twin"):g.twin.crew.rebuild(data.get("rival",{}).get("houses",[]))
-	else:settlement(g.village,data.village)
+	if data.has("mp_team_lodges") and !g.expedition and g.get("team_lodges") is Array and g.team_lodges.size()>=2:
+		for s_i in 2:
+			var side_init={}
+			for l in g.team_lodges[s_i]:side_init[l.p]=l.node
+			g.team_lodges[s_i].clear()
+			var side_crew=g.constructions[s_i] if g.constructions.size()>s_i else null
+			for l in data.mp_team_lodges[s_i]:
+				if side_init.has(l.p) and l.get("original",true):
+					l.node=side_init[l.p]
+					side_init.erase(l.p)
+				else:
+					var ang=PI*.5-(g.get_home(s_i)-l.p).angle()
+					l.node=g.building("house",l.p,1.045,s_i,ang,true)
+				if !side_crew and l.time>.0:l.node.scale=Vector3.ONE*lerpf(.04,1.045,smoothstep(0.,36.,36.-l.time))
+				g.team_lodges[s_i].append(l)
+			for orphan in side_init.values():
+				initial[orphan]=s_i
+		g.lodges=g.team_lodges[g.local_team] if g.mp_active else g.team_lodges[0]
+	else:
+		for l in g.lodges:initial[l.p]=l.node
+		g.lodges.clear()
+		for l in data.lodges:
+			if initial.has(l.p) and l.get("original",true):
+				l.node=initial[l.p]
+				initial.erase(l.p)
+			else:
+				l.node=g.building("house",l.p,1.045,0,PI/2-(g.BASE-l.p).angle(),true)
+			if !crew and l.time>.0:l.node.scale=Vector3.ONE*lerpf(.04,1.045,smoothstep(0.,36.,36.-l.time))
+			g.lodges.append(l)
+		if !g.expedition:
+			for orphan in initial.values():orphan.visible=false
+			if g.get("twin"):g.twin.crew.rebuild(data.get("rival",{}).get("houses",[]))
+		else:settlement(g.village,data.village)
 	# Old saves keep every test tower placement, even after a collapse.
 	# Preserve those receipts but only instantiate the final live model.
 	var last={}
@@ -321,6 +340,17 @@ func structures(data):
 		g.place_lab(site.p,site.id,site.angle,true)
 	if g.works:g.works.restore(data.get("lab_works",[]))
 	if g.get("outposts") and g.outposts.has_method("restore"):g.outposts.restore(data.outposts)
+	if data.has("mp_team_lodges") and !g.expedition and g.get("outposts"):
+		# Ensure no orphaned initial lodge remains alive or hidden in outposts.
+		for orphan_node in initial:
+			if is_instance_valid(orphan_node):
+				var matched=null
+				for r in g.outposts.records:
+					if r.alive and r.node==orphan_node:
+						matched=r
+						break
+				if matched:g.outposts.break_up(matched,Vector2.ZERO,true)
+				else:orphan_node.queue_free()
 	rebuild_towers(g.climate,data.climate)
 	nav(w,data.terrain)
 	# Add the wider terrain reservation to old narrow navigation records.
@@ -339,5 +369,9 @@ func structures(data):
 		if pair.size()==2 and roots.has(pair[0]):pair.append(roots[pair[0]])
 	# Legacy work sites have only a remaining duration. Use
 	# restored navigation and post identities to assign builders.
-	if crew:crew.restore()
-	if g.get("twin"):g.twin.crew.restore()
+	if data.has("mp_team_lodges") and !g.expedition:
+		for s_i in 2:
+			if g.constructions.size()>s_i and g.constructions[s_i]:g.constructions[s_i].restore()
+	else:
+		if crew:crew.restore()
+		if g.get("twin"):g.twin.crew.restore()

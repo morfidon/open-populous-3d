@@ -188,6 +188,7 @@ func restore(data):
 				break
 	for r in records:
 		if r.alive:r.id=ids.get(uid(r),r.id)
+	records.sort_custom(func(a,b):return a.id<b.id)
 	next=data.get("next",next)
 	broken=data.get("broken",broken)
 	sync()

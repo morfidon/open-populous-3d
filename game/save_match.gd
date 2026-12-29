@@ -165,6 +165,13 @@ func capture():
 	for i in base_lodges.size():
 		var node=base_lodges[i].node
 		data.lodges[i].original=g.expedition or (is_instance_valid(node) and originals.has(node))
+	if g.mp_active and !g.expedition and g.get("team_lodges") is Array and g.team_lodges.size()>=2:
+		var mp_lodges=[records(g.team_lodges[0]),records(g.team_lodges[1])]
+		for s_i in 2:
+			for i in g.team_lodges[s_i].size():
+				var lnode=g.team_lodges[s_i][i].node
+				mp_lodges[s_i][i].original=is_instance_valid(lnode) and originals.has(lnode)
+		data["mp_team_lodges"]=mp_lodges
 	for key in g.groups:data.groups[key]=id_list(g.groups[key])
 	Chapter.capture(g,data)
 	if g.get("lesson"):data.guidance=g.lesson.snapshot().duplicate(true)

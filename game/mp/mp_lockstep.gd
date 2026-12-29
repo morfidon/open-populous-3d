@@ -149,10 +149,28 @@ static func compute_subsystem_hashes(g) -> Dictionary:
 		hu = _mix(hu, roundi(u.hp * 10.0))
 		hu = _mix(hu, int(u.get("foe", 0)))
 		hu = _mix(hu, 1 if u.get("order", false) else 0)
+		hu = _mix(hu, 1 if u.get("ship", false) else 0)
+		hu = _mix(hu, int(u.get("transport", 0)))
 		hu = _mix(hu, int(u.get("index", 0)))
-		hu = _mix(hu, int(u.route.size()) if u.get("route") is PackedVector2Array else 0)
+		var rt_pts = u.get("route")
+		if rt_pts is PackedVector2Array:
+			hu = _mix(hu, rt_pts.size())
+			for pt in rt_pts:
+				hu = _mix(hu, roundi(pt.x * 100.0))
+				hu = _mix(hu, roundi(pt.y * 100.0))
 		var ch = u.get("chain", {})
-		hu = _mix(hu, int(ch.get("index", -9)) if ch is Dictionary and !ch.is_empty() else -9)
+		if ch is Dictionary and !ch.is_empty():
+			hu = _mix(hu, int(ch.get("index", -9)))
+			hu = _mix(hu, 1 if ch.get("loop", false) else 0)
+			var cpts = ch.get("points", [])
+			if cpts is Array or cpts is PackedVector2Array:
+				hu = _mix(hu, cpts.size())
+				for cpt in cpts:
+					if cpt is Vector2:
+						hu = _mix(hu, roundi(cpt.x * 100.0))
+						hu = _mix(hu, roundi(cpt.y * 100.0))
+		else:
+			hu = _mix(hu, -9)
 
 	var he: int = SEED
 	for s_i in 2:
@@ -196,6 +214,22 @@ static func compute_subsystem_hashes(g) -> Dictionary:
 				hb = _mix(hb, roundi(l.p.x * 100.0))
 				hb = _mix(hb, roundi(l.p.y * 100.0))
 				hb = _mix(hb, roundi(l.time * 100.0))
+	if g.get("outposts") != null and g.outposts.get("records") is Array:
+		var alive_posts: int = 0
+		hb = _mix(hb, int(g.outposts.next))
+		hb = _mix(hb, int(g.outposts.broken))
+		for r in g.outposts.records:
+			if !r.alive:
+				continue
+			alive_posts += 1
+			hb = _mix(hb, int(r.id))
+			hb = _mix(hb, int(r.side))
+			hb = _mix(hb, hash(r.kind))
+			hb = _mix(hb, roundi(r.p.x * 100.0))
+			hb = _mix(hb, roundi(r.p.y * 100.0))
+			hb = _mix(hb, roundi(r.hp * 10.0))
+			hb = _mix(hb, roundi(r.max * 10.0))
+		hb = _mix(hb, alive_posts)
 	if g.expedition and g.village:
 		hb = _mix(hb, g.village.sites.size())
 		for site in g.village.sites:
@@ -213,6 +247,8 @@ static func compute_subsystem_hashes(g) -> Dictionary:
 			hb = _mix(hb, roundi(c.p.y * 100.0))
 			hb = _mix(hb, roundi(c.hp * 10.0))
 			hb = _mix(hb, c.passengers.size())
+			for pax in c.passengers:
+				hb = _mix(hb, int(pax.id) if pax is Dictionary and pax.has("id") else int(pax))
 
 	var hw: int = _mix(SEED, int(g.world.revision))
 	if g.world and g.world.get("rng"):
@@ -226,6 +262,24 @@ static func compute_subsystem_hashes(g) -> Dictionary:
 		if fq is Vector2:
 			hw = _mix(hw, roundi(fq.x * 100.0))
 			hw = _mix(hw, roundi(fq.y * 100.0))
+	if g.get("incantations") is Array:
+		for inc in g.incantations:
+			if inc != null and inc.has_method("pack"):
+				var ip: Dictionary = inc.pack()
+				hw = _mix(hw, hash(str(ip.get("id", ""))))
+				hw = _mix(hw, roundi(float(ip.get("left", 0.0)) * 100.0))
+	if g.get("castings") is Array:
+		for cst in g.castings:
+			if cst != null and cst.has_method("pack"):
+				var cp: Dictionary = cst.pack()
+				hw = _mix(hw, hash(str(cp.get("id", ""))))
+				var cpos = cp.get("p", Vector2.ZERO)
+				if cpos is Vector2:
+					hw = _mix(hw, roundi(cpos.x * 100.0))
+					hw = _mix(hw, roundi(cpos.y * 100.0))
+	if g.get("climate") != null:
+		hw = _mix(hw, hash(str(g.climate.get("state"))))
+		hw = _mix(hw, roundi(float(g.climate.get("storm")) * 100.0))
 	# Sample terrain altitudes at bridges & key coordinates to catch land-bridge/quake drift.
 	for bp in g.BRIDGES:
 		hw = _mix(hw, roundi(g.world.altitude(bp) * 1000.0))

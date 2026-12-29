@@ -68,9 +68,12 @@ var _pending_rejoin_ready: bool = false
 
 # Snapshot resync state
 var resyncing: bool = false
+var resync_failed: bool = false
+var resync_failed_reason: String = ""
 var resync_count: int = 0
 var resync_failures: int = 0
 var _resync_seq: int = 0
+var _resync_snap_tick: int = -1
 var _resync_started_ms: int = 0
 var _resync_retries: int = 0
 var _last_resync_ms: int = -20000
@@ -240,6 +243,10 @@ func disconnect_session() -> void:
 	opponent_disconnected = false
 	_pending_rejoin_ready = false
 	resyncing = false
+	resync_failed = false
+	resync_failed_reason = ""
+	_resync_snap_tick = -1
+	_resync_started_ms = 0
 	countdown_left = 0
 	if g:
 		g.mp_active = false
@@ -375,7 +382,11 @@ func _launch_match(m: String, s: int, h_team: int, delay: int, auto_d: bool = tr
 	opponent_disconnected = false
 	_pending_rejoin_ready = is_rejoin
 	resyncing = is_rejoin
-	_resync_started_ms = Time.get_ticks_msec() if is_rejoin else 0
+	resync_failed = false
+	resync_failed_reason = ""
+	# Do NOT start the resync timeout clock until world_ready emits and rejoin_ready is sent
+	# (otherwise slow world loading > 8s would trigger a premature timeout).
+	_resync_started_ms = 0
 	countdown_left = 0
 	_last_hash_sent = -1
 	var my_team := get_local_team()
@@ -420,6 +431,10 @@ func _enter_rematch_lobby() -> void:
 	opponent_disconnected = false
 	_pending_rejoin_ready = false
 	resyncing = false
+	resync_failed = false
+	resync_failed_reason = ""
+	_resync_snap_tick = -1
+	_resync_started_ms = 0
 	countdown_left = 0
 	if g:
 		g.mp_active = false
@@ -431,16 +446,18 @@ func _enter_rematch_lobby() -> void:
 		randomize_seed()
 	lobby_updated.emit()
 
-# --- Snapshot Resync (Host -> Guest, with full team_lodges & error handling) --
+# --- Snapshot Resync (Host -> Guest, unified outposts & abort safety) --------
 
-static func _pack_lodges(list: Array) -> Array:
-	var out: Array = []
-	for l in list:
-		var row := {"p": l.p, "time": float(l.time)}
-		if l.has("crew"):
-			row["crew"] = l.crew.duplicate(true)
-		out.append(row)
-	return out
+func retry_resync() -> bool:
+	if session_state != "playing" or !is_connected_peer():
+		return false
+	if is_host():
+		resync_failed = false
+		resync_failed_reason = ""
+		_resync_retries = 0
+		return host_trigger_resync(false)
+	_send_packet({"m": "rs_req"}, true)
+	return true
 
 func host_trigger_resync(is_retry: bool = false) -> bool:
 	if !is_host() or session_state != "playing" or !is_connected_peer() or g == null or !g.archive:
@@ -450,13 +467,17 @@ func host_trigger_resync(is_retry: bool = false) -> bool:
 	if !is_retry:
 		_resync_retries = 0
 	resyncing = true
+	resync_failed = false
+	resync_failed_reason = ""
 	_resync_seq += 1
+	_resync_snap_tick = g.tick_count
+	g.step_bank = 0.0
 	_resync_started_ms = Time.get_ticks_msec()
 	_last_resync_ms = _resync_started_ms
 	resync_state_changed.emit(true, "Capturing snapshot...")
 	var snap: Dictionary = g.archive.world_io.capture()
 	var mp_state := {
-		"tick": g.tick_count,
+		"tick": _resync_snap_tick,
 		"paused": _synced_paused,
 		"team_mana": g.team_mana.duplicate(),
 		"team_hp": g.team_hp.duplicate(),
@@ -468,7 +489,6 @@ func host_trigger_resync(is_retry: bool = false) -> bool:
 		"team_count": g.team_count.duplicate(),
 		"team_hold": g.team_hold.duplicate(),
 		"team_ranked": g.team_ranked.duplicate(),
-		"team_lodges": [_pack_lodges(g.team_lodges[0]), _pack_lodges(g.team_lodges[1])],
 		"leader_ids": [
 			g.team_leader[0].id if g.team_leader[0] != null else 0,
 			g.team_leader[1].id if g.team_leader[1] != null else 0
@@ -486,7 +506,7 @@ func host_trigger_resync(is_retry: bool = false) -> bool:
 	var raw: PackedByteArray = var_to_bytes(payload)
 	var comp: PackedByteArray = raw.compress(FileAccess.COMPRESSION_DEFLATE)
 	var total := maxi(1, ceili(float(comp.size()) / float(RESYNC_CHUNK_SIZE)))
-	if _send_packet({"m": "rs_begin", "id": _resync_seq, "n": total, "sz": raw.size(), "tick": g.tick_count}, true) != OK:
+	if _send_packet({"m": "rs_begin", "id": _resync_seq, "n": total, "sz": raw.size(), "tick": _resync_snap_tick}, true) != OK:
 		_abort_resync("Failed to send resync header.")
 		return false
 	for i in total:
@@ -500,49 +520,18 @@ func host_trigger_resync(is_retry: bool = false) -> bool:
 		g.inform("Resyncing match state...", 3.0)
 	return true
 
-func _abort_resync(reason: String) -> void:
+func _abort_resync(reason: String, notify_peer: bool = true) -> void:
 	resyncing = false
+	resync_failed = true
+	resync_failed_reason = reason
+	_resync_started_ms = 0
 	resync_failures += 1
-	push_warning("MP RESYNC ABORTED: " + reason)
-	resync_state_changed.emit(false, reason)
+	push_warning("MP RESYNC ABORTED (simulation halted): " + reason)
+	if notify_peer and is_connected_peer():
+		_send_packet({"m": "rs_abort", "reason": reason}, true)
+	resync_state_changed.emit(false, "Resync failed: " + reason)
 	if g:
-		g.inform("Resync failed: " + reason, 4.0)
-
-func _rebuild_team_lodges(saved_both: Array) -> void:
-	if g.expedition or saved_both.size() < 2:
-		return
-	for side in 2:
-		var existing_nodes: Dictionary = {}
-		for l in g.team_lodges[side]:
-			if is_instance_valid(l.get("node")):
-				existing_nodes[l.p] = l.node
-		g.team_lodges[side].clear()
-		var kept_positions: Dictionary = {}
-		var base_home: Vector2 = g.get_home(side)
-		for row in saved_both[side]:
-			var p: Vector2 = row.p
-			kept_positions[p] = true
-			var node = existing_nodes.get(p, null)
-			if node == null:
-				var found = g.outposts.post(p, side) if g.outposts else null
-				if found and is_instance_valid(found.node):
-					node = found.node
-				else:
-					var ang: float = p.angle_to_point(base_home) * -1.0 + PI * 0.5 if side == 0 else .28
-					var sz: float = 1.045 if side == 0 else .82
-					node = g.building("house", p, sz, side, ang)
-			var entry := {"p": p, "node": node, "time": float(row.time)}
-			if row.has("crew"):
-				entry["crew"] = row.crew.duplicate(true)
-			g.team_lodges[side].append(entry)
-		# Remove any initial/stale lodge that was destroyed on Host prior to resync.
-		for old_p in existing_nodes:
-			if !kept_positions.has(old_p) and g.outposts:
-				var stale_post = g.outposts.post(old_p, side)
-				if stale_post:
-					g.outposts.break_up(stale_post, Vector2.ZERO, true)
-		if g.constructions.size() > side and g.constructions[side] != null:
-			g.constructions[side].restore()
+		g.inform("Resync failed — simulation paused. Click Retry Resync or Leave.", 6.0)
 
 func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> void:
 	if session_state != "playing" or g == null:
@@ -551,12 +540,12 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 	var raw := comp.decompress(raw_size, FileAccess.COMPRESSION_DEFLATE)
 	if raw.is_empty():
 		_send_packet({"m": "rs_fail", "id": seq, "reason": "Decompression failed"}, true)
-		_abort_resync("Resync decompression failed.")
+		_abort_resync("Resync decompression failed.", false)
 		return
 	var payload = bytes_to_var(raw)
 	if !(payload is Dictionary) or !payload.has("snap") or !payload.has("mp"):
 		_send_packet({"m": "rs_fail", "id": seq, "reason": "Corrupt snapshot"}, true)
-		_abort_resync("Invalid resync snapshot.")
+		_abort_resync("Invalid resync snapshot.", false)
 		return
 	var snap: Dictionary = payload.snap
 	var mp: Dictionary = payload.mp
@@ -572,7 +561,7 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 	var hydrated: bool = g.archive.world_io.hydrate(snap)
 	if !hydrated:
 		_send_packet({"m": "rs_fail", "id": seq, "reason": "world_io.hydrate returned false"}, true)
-		_abort_resync("Failed to hydrate snapshot.")
+		_abort_resync("Failed to hydrate snapshot.", false)
 		return
 	g.mp_active = true
 	g.local_team = my_team
@@ -586,8 +575,6 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 	g.team_count = mp.team_count.duplicate()
 	g.team_hold = mp.team_hold.duplicate()
 	g.team_ranked = mp.team_ranked.duplicate()
-	if mp.has("team_lodges"):
-		_rebuild_team_lodges(mp.team_lodges)
 	var lids: Array = mp.get("leader_ids", [0, 0])
 	g.team_leader = [g.by_id(int(lids[0])) if int(lids[0]) > 0 else null, g.by_id(int(lids[1])) if int(lids[1]) > 0 else null]
 	var incs: Array = mp.get("incantations", [{}, {}])
@@ -607,10 +594,14 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 
 	var restored_tick: int = int(mp.tick)
 	g.tick_count = restored_tick
+	g.step_bank = 0.0
 	_synced_paused = bool(mp.get("paused", false))
 	lockstep.reset(my_team, input_delay, restored_tick, true)
 	_last_hash_sent = restored_tick
 	resyncing = false
+	resync_failed = false
+	resync_failed_reason = ""
+	_resync_started_ms = 0
 	resync_count += 1
 	_send_packet({"m": "rs_ack", "id": seq, "tick": restored_tick}, true)
 	resync_state_changed.emit(false, "Resynced at tick %d" % restored_tick)
@@ -619,7 +610,7 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 # --- Commands & Lockstep Tick Driving ----------------------------------------
 
 func submit_command(cmd: Dictionary) -> void:
-	if session_state != "playing" or _synced_paused or resyncing or opponent_disconnected:
+	if session_state != "playing" or _synced_paused or resyncing or resync_failed or opponent_disconnected:
 		return
 	lockstep.queue_local_command(cmd)
 
@@ -663,14 +654,14 @@ func poll() -> void:
 func tick_drive(dt: float) -> void:
 	if session_state != "playing" or g == null:
 		return
-	if _synced_paused or resyncing or opponent_disconnected:
+	if _synced_paused or resyncing or resync_failed or opponent_disconnected:
 		return
 	g.frame_pace = lerpf(g.frame_pace, minf(dt, .1), .12)
 	g.watch_pace(dt)
 	g.step_bank = minf(g.step_bank + minf(dt, .15), .25)
 	var before: int = g.tick_count
 	var max_steps := 4
-	while g.step_bank >= .025 and max_steps > 0 and g.state == "play":
+	while g.step_bank >= .025 and max_steps > 0 and g.state == "play" and !resyncing and !resync_failed and !_synced_paused and !opponent_disconnected:
 		var turn_pkt := lockstep.build_local_turn(g.tick_count)
 		if !turn_pkt.is_empty():
 			_send_packet(turn_pkt, true)
@@ -681,7 +672,8 @@ func tick_drive(dt: float) -> void:
 		g.step_bank -= .025
 		var turn_data := lockstep.consume_turn(g.tick_count)
 		MpCommands.execute_turn(g, turn_data)
-		if g.state != "play":
+		if g.state != "play" or resyncing or resync_failed or _synced_paused or opponent_disconnected:
+			g.step_bank = 0.0
 			break
 		g.sim(.025)
 		if g.tick_count > 0 and g.tick_count % MpLockstep.HASH_INTERVAL == 0 and g.tick_count != _last_hash_sent:
@@ -689,9 +681,13 @@ func tick_drive(dt: float) -> void:
 			var hashes := MpLockstep.compute_subsystem_hashes(g)
 			lockstep.record_local_hash(g.tick_count, hashes)
 			_send_packet({"m": "hash", "k": g.tick_count, "h": hashes}, true)
-	var extra_pkt := lockstep.build_local_turn(g.tick_count)
-	if !extra_pkt.is_empty():
-		_send_packet(extra_pkt, true)
+			if resyncing or resync_failed or _synced_paused or opponent_disconnected:
+				g.step_bank = 0.0
+				break
+	if !resyncing and !resync_failed and !_synced_paused and !opponent_disconnected:
+		var extra_pkt := lockstep.build_local_turn(g.tick_count)
+		if !extra_pkt.is_empty():
+			_send_packet(extra_pkt, true)
 	g.calm = g.tick_count == before
 	if g.world and g.world.stale:
 		g.world.dress()
@@ -771,12 +767,26 @@ func _on_desync_detected(tick: int, local_h: int, remote_h: int, subsystems: Arr
 	if is_host() and Time.get_ticks_msec() - _last_resync_ms >= 10000:
 		host_trigger_resync()
 
-func _check_protocol(msg: Dictionary) -> bool:
+func _check_protocol(msg: Dictionary, peer_id: int = 0) -> bool:
 	var v: int = int(msg.get("v", -1))
 	if !msg.has("v") or v != PROTOCOL_VERSION:
 		var err_msg := "Protocol version mismatch (local v%d vs peer %s)." % [
 			PROTOCOL_VERSION, ("v%d" % v) if msg.has("v") else "missing"
 		]
+		# If Host is already in an active match (waiting for opponent to reconnect),
+		# reject ONLY the incompatible peer and keep Host's match & waiting state intact!
+		if is_host() and session_state == "playing":
+			if transport != null and transport.is_connected_peer():
+				_send_packet({"m": "proto_err", "v": PROTOCOL_VERSION, "reason": err_msg}, true)
+				transport.poll()
+			if transport != null:
+				transport.reject_peer(peer_id)
+			opponent_disconnected = true
+			resyncing = false
+			if g:
+				g.inform("Rejected peer: " + err_msg, 5.0)
+			lobby_updated.emit()
+			return false
 		disconnect_session()
 		status_kind = "error"
 		status_text = err_msg
@@ -785,14 +795,21 @@ func _check_protocol(msg: Dictionary) -> bool:
 		return false
 	return true
 
-func _on_packet_received(_peer_id: int, data: PackedByteArray) -> void:
+func _on_packet_received(peer_id: int, data: PackedByteArray) -> void:
 	var msg = bytes_to_var(data)
 	if !(msg is Dictionary):
 		return
 	var kind: String = str(msg.get("m", ""))
 	match kind:
+		"proto_err":
+			var err_msg := str(msg.get("reason", "Protocol version mismatch."))
+			disconnect_session()
+			status_kind = "error"
+			status_text = err_msg
+			status_updated.emit(status_kind, status_text)
+			lobby_updated.emit()
 		"hello":
-			if !_check_protocol(msg):
+			if !_check_protocol(msg, peer_id):
 				return
 			remote_name = str(msg.get("name", "Opponent"))
 			if is_host():
@@ -919,10 +936,18 @@ func _on_packet_received(_peer_id: int, data: PackedByteArray) -> void:
 						_apply_resync_payload(full, _rx_resync_raw_size, _rx_resync_id)
 		"rs_ack":
 			if is_host() and resyncing and int(msg.get("id", -1)) == _resync_seq:
-				var ack_tick: int = int(msg.get("tick", g.tick_count))
+				var ack_tick: int = int(msg.get("tick", -1))
+				if _resync_snap_tick >= 0 and (ack_tick != _resync_snap_tick or (g and g.tick_count != _resync_snap_tick)):
+					push_warning("MP RESYNC TICK MISMATCH: ack=%d snap=%d host=%d — re-triggering" % [ack_tick, _resync_snap_tick, g.tick_count if g else -1])
+					host_trigger_resync(true)
+					return
 				lockstep.reset(get_local_team(), input_delay, ack_tick, true)
 				_last_hash_sent = ack_tick
+				if g:
+					g.step_bank = 0.0
 				resyncing = false
+				resync_failed = false
+				resync_failed_reason = ""
 				_resync_started_ms = 0
 				resync_count += 1
 				resync_state_changed.emit(false, "Resynced at tick %d" % ack_tick)
@@ -936,6 +961,11 @@ func _on_packet_received(_peer_id: int, data: PackedByteArray) -> void:
 					host_trigger_resync(true)
 				else:
 					_abort_resync("Peer failed to hydrate: " + why)
+		"rs_abort":
+			_abort_resync(str(msg.get("reason", "Resync aborted by peer.")), false)
+		"rs_req":
+			if is_host() and session_state == "playing":
+				retry_resync()
 		"turn":
 			lockstep.receive_remote_turn(msg)
 		"hash":

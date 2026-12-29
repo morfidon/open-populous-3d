@@ -402,6 +402,21 @@ func send_unreliable(data: PackedByteArray, _target_peer: int = 0) -> Error:
 		return dc_unreliable.put_packet(data)
 	return send_reliable(data, _target_peer)
 
+func reject_peer(_peer_id: int) -> void:
+	if dc_reliable != null:
+		dc_reliable.close()
+		dc_reliable = null
+	if dc_unreliable != null:
+		dc_unreliable.close()
+		dc_unreliable = null
+	if rtc != null:
+		rtc.close()
+		rtc = null
+	_connected = false
+	_remote_peer_id = 0
+	if _host:
+		status_changed.emit("listening", "Rejected incompatible peer. Waiting for opponent...")
+
 func close() -> void:
 	if dc_reliable != null:
 		dc_reliable.close()

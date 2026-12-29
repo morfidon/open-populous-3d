@@ -588,7 +588,7 @@ func _build_hud_bar() -> void:
 	_hud_resync_btn = Button.new()
 	_hud_resync_btn.text = "Resync"
 	_style_button(_hud_resync_btn, C_AMBER)
-	_hud_resync_btn.pressed.connect(func(): if g.mp_session: g.mp_session.host_trigger_resync())
+	_hud_resync_btn.pressed.connect(func(): if g.mp_session: g.mp_session.retry_resync())
 	row.add_child(_hud_resync_btn)
 
 	_hud_pause_btn = Button.new()
@@ -792,11 +792,15 @@ func _process(_dt: float) -> void:
 	_hud_tribe.text = "BLUE TRIBE" if g.local_team == 0 else "RED TRIBE"
 	_hud_tribe.add_theme_color_override("font_color", C_BLUE if g.local_team == 0 else C_RED)
 	_hud_ping.text = "%dms / %dt" % [s.ping_ms, s.input_delay]
-	_hud_resync_btn.visible = s.is_host()
+	_hud_resync_btn.visible = s.is_host() or s.resync_failed
 	_hud_resync_btn.disabled = s.resyncing
+	_hud_resync_btn.text = "Retry Resync" if s.resync_failed else "Resync"
 	if s.opponent_disconnected:
 		_hud_sync.text = "Waiting reconnect..."
 		_hud_sync.add_theme_color_override("font_color", C_AMBER)
+	elif s.resync_failed:
+		_hud_sync.text = "RESYNC FAILED"
+		_hud_sync.add_theme_color_override("font_color", C_RED)
 	elif s.resyncing:
 		_hud_sync.text = "Resyncing..."
 		_hud_sync.add_theme_color_override("font_color", C_AMBER)

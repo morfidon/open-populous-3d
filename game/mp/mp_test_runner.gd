@@ -11,6 +11,10 @@ extends SceneTree
 #   --scenario=patrol          Verify equal PvP stats, SP blocks, Red patrol, 2-way chat
 #   --scenario=asym_resync     Blue builds 3rd lodge (3 vs 2) -> Resync -> verify 3 vs 2 on both
 #   --scenario=red_host_resync Host is Red (2 vs 3 lodges) -> Resync -> verify 2 vs 3 on both
+#   --scenario=mid_tick_resync Inject desync at tick 40 with 4-tick step_bank -> Host stops at 40
+#   --scenario=damaged_resync_400 Damaged 3rd Red lodge (30 HP) + destroy/rebuild + Resync + 400 ticks
+#   --scenario=repeated_resync 20 consecutive resyncs with zero drift or outpost duplication
+#   --scenario=reconnect_orders Reconnect mid-march with active patrol/movement orders
 #   --scenario=full_rematch    Match #1 -> Rematch -> Swap Sides -> 3-2-1 Countdown -> Match #2
 #   --scenario=reconnect       Guest drops at tick 60 -> Reconnects -> Snapshot Resync -> tick 160
 #   --scenario=reconnect_paused Host pauses -> Guest drops -> Reconnects -> Both still paused -> Resume
@@ -48,6 +52,10 @@ var _rematch_requested: bool = false
 var _reconnect_dropped: bool = false
 var _reconnect_wall: float = -1.0
 var _red_patrol_seen: bool = false
+var _damaged_lodge_pos: Vector2 = Vector2.ZERO
+var _rebuilt_lodge_pos: Vector2 = Vector2.ZERO
+var _repeated_resync_done: int = 0
+var _repeated_resync_next_tick: int = 20
 
 class MockInstall:
 	extends RefCounted
@@ -58,6 +66,7 @@ class MockPacketTransport:
 	extends MpTransport
 	var queued_packets: Array = []
 	var sent_packets: Array = []
+	var rejected_peers: Array = []
 	var _mock_host: bool = true
 	func _init(as_host: bool = true) -> void:
 		_mock_host = as_host
@@ -72,10 +81,14 @@ class MockPacketTransport:
 	func send_unreliable(data: PackedByteArray, _channel: int = 0) -> Error:
 		sent_packets.append(bytes_to_var(data))
 		return OK
+	func reject_peer(peer_id: int) -> void:
+		rejected_peers.append(peer_id)
+		_connected = false
+		_remote_peer_id = 0
 	func poll() -> void:
 		while !queued_packets.is_empty():
 			var pkt: PackedByteArray = queued_packets.pop_front()
-			packet_received.emit(1, pkt)
+			packet_received.emit(2, pkt)
 	func close() -> void:
 		_connected = false
 
@@ -83,8 +96,10 @@ class MockAsyncWorld:
 	extends RefCounted
 	signal world_ready()
 	var mp_active: bool = false
-	var tick_count: int = 0
 	var local_team: int = 1
+	var tick_count: int = 0
+	var step_bank: float = 0.0
+	var state: String = "play"
 	func mp_start_match(_is_long: bool, _seed: int, _team: int) -> void:
 		pass
 	func inform(_txt: String, _dur: float = 3.0) -> void:
@@ -209,6 +224,80 @@ func _run_unit_tests() -> bool:
 		push_error("rejoin_ready was NOT sent after world_ready emitted!")
 		return false
 
+	print("[UNIT] Testing wrong_version_rejoin (Host stays in playing match when bad peer connects)...")
+	var hw := MockAsyncWorld.new()
+	hw.mp_active = true
+	var sh := MpSession.new(hw)
+	var mh := MockPacketTransport.new(true)
+	sh._attach_transport(mh)
+	sh.session_state = "playing"
+	sh.opponent_disconnected = true
+	hw.mp_active = true
+	mh.queued_packets.append(var_to_bytes({"m": "hello", "v": 999, "name": "OldClient"}))
+	sh.poll()
+	if sh.session_state != "playing" or !hw.mp_active or !sh.opponent_disconnected or sh.transport == null:
+		push_error("Host match was killed by wrong-version reconnect! state=%s active=%s wait=%s" % [sh.session_state, hw.mp_active, sh.opponent_disconnected])
+		return false
+	if mh.rejected_peers.is_empty():
+		push_error("Incompatible peer was not rejected via transport.reject_peer()")
+		return false
+
+	print("[UNIT] Testing slow_world_loading (>8s before world_ready must NOT timeout)...")
+	var sw := MockAsyncWorld.new()
+	var ss := MpSession.new(sw)
+	var ms := MockPacketTransport.new(false)
+	ss._attach_transport(ms)
+	ms.queued_packets.append(var_to_bytes({
+		"m": "rejoin", "v": MpSession.PROTOCOL_VERSION,
+		"mode": "twin", "seed": 562, "host_team": 0, "delay": 4, "auto_delay": true, "paused": false
+	}))
+	ss.poll()
+	if ss._resync_started_ms != 0:
+		push_error("Resync timeout timer started prematurely before world_ready!")
+		return false
+	ss.poll()
+	if ss.resync_failed or !ss.resyncing:
+		push_error("Slow world load triggered premature resync abort!")
+		return false
+	sw.world_ready.emit()
+	if ss._resync_started_ms <= 0:
+		push_error("Resync timer did not start after world_ready!")
+		return false
+
+	print("[UNIT] Testing failed_hydration (3x rs_fail halts simulation safely on both peers)...")
+	var fw := MockAsyncWorld.new()
+	fw.mp_active = true
+	var sf := MpSession.new(fw)
+	var mf := MockPacketTransport.new(true)
+	sf._attach_transport(mf)
+	sf.session_state = "playing"
+	sf.resyncing = true
+	sf._resync_seq = 1
+	sf._resync_retries = MpSession.MAX_RESYNC_RETRIES
+	mf.queued_packets.append(var_to_bytes({"m": "rs_fail", "id": 1, "reason": "hydrate failed 3x"}))
+	sf.poll()
+	if !sf.resync_failed or sf.resyncing:
+		push_error("Host did not enter halted resync_failed state after exhausting retries!")
+		return false
+	var sent_abort := false
+	for spkt in mf.sent_packets:
+		if spkt is Dictionary and spkt.get("m", "") == "rs_abort":
+			sent_abort = true
+	if !sent_abort:
+		push_error("Host did not notify peer with rs_abort on final resync failure!")
+		return false
+	# Verify Guest also halts on rs_abort
+	var gw := MockAsyncWorld.new()
+	var sg := MpSession.new(gw)
+	var mg := MockPacketTransport.new(false)
+	sg._attach_transport(mg)
+	sg.session_state = "playing"
+	mg.queued_packets.append(var_to_bytes({"m": "rs_abort", "reason": "hydrate failed 3x"}))
+	sg.poll()
+	if !sg.resync_failed or sg.resyncing:
+		push_error("Guest did not halt simulation upon receiving rs_abort!")
+		return false
+
 	print("[UNIT] ALL UNIT TESTS PASSED")
 	return true
 
@@ -224,7 +313,7 @@ func _process(dt: float) -> bool:
 	if _done or _main == null:
 		return false
 	_elapsed_wall += dt
-	if _elapsed_wall > 55.0:
+	if _elapsed_wall > 95.0:
 		return _fail("TIMEOUT state=%s ticks=%d match=%d" % [_main.mp_session.session_state, _main.tick_count, _match_num])
 
 	var s = _main.mp_session
@@ -254,7 +343,7 @@ func _process(dt: float) -> bool:
 		return false
 
 	# Reconnect scenarios: Guest reconnects 1.0s after dropping (works for both ENet and Online Room!)
-	if (_scenario == "reconnect" or _scenario == "reconnect_paused") and _reconnect_dropped and _role.ends_with("guest"):
+	if (_scenario == "reconnect" or _scenario == "reconnect_paused" or _scenario == "reconnect_orders") and _reconnect_dropped and _role.ends_with("guest"):
 		if _elapsed_wall - _reconnect_wall >= 1.0:
 			_reconnect_dropped = false
 			if _role == "enet-guest":
@@ -455,6 +544,152 @@ func _process(dt: float) -> bool:
 				if !_sent_cmds.has("verified_paused") or !_resume_sent or s._synced_paused:
 					return _fail("Reconnect-while-paused did not complete cleanly")
 				return _finish_pass(s, "RECONNECT_PAUSED_OK reconn=%d resync=%d" % [s.reconnect_count, s.resync_count])
+
+		# Scenario: MID-TICK RESYNC (desync at tick 40 while step_bank holds 4 ticks -> Host stops at 40!)
+		elif _scenario == "mid_tick_resync":
+			if tk == 38 and !_sent_cmds.has("inject"):
+				_sent_cmds["inject"] = true
+				if s.is_host():
+					# Queue a command for tick 42 and inflate step_bank to simulate a 4-tick catchup frame
+					var my_u := []
+					for u in _main.units:
+						if u.team == me and !u.hero: my_u.append(u.id)
+					s.submit_command({"t": "send", "u": my_u, "p": _main.GATES[0], "f": false, "m": false})
+					_main.step_bank = 0.12
+				else:
+					# Deliberately perturb Guest mana so tick 40 hash triggers auto-resync!
+					_main.set_mana(0, _main.get_mana(0) + 5.0)
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if s.resync_count < 1:
+					return _fail("Auto-resync did not trigger on injected desync")
+				if s.lockstep.desync_count != 1:
+					return _fail("Expected exactly 1 desync (at tick 40) and 0 after resync, got %d" % s.lockstep.desync_count)
+				var fh := MpLockstep.compute_state_hash(_main)
+				print("MP_TEST_RESULT MID_TICK_RESYNC_OK role=%s mode=%s team=%d ticks=%d hash=%d desyncs=%d verified=%d resyncs=%d" % [
+					_role, _mode, me, tk, fh, s.lockstep.desync_count, s.lockstep.last_verified_tick, s.resync_count
+				])
+				_done = true
+				if s.is_host(): OS.delay_msec(350)
+				s.disconnect_session()
+				quit(0)
+				return true
+
+		# Scenario: DAMAGED LODGE + DESTROY/REBUILD + OUTPOST IDENTITY + 400-TICK POST-RESYNC DETERMINISM
+		elif _scenario == "damaged_resync_400":
+			if tk >= 10 and !_sent_cmds.has("build_red"):
+				_sent_cmds["build_red"] = true
+				if me == 1:
+					var red_home: Vector2 = _main.get_home(1)
+					for ix in range(-20, 21):
+						if _damaged_lodge_pos != Vector2.ZERO: break
+						for iy in range(-20, 21):
+							var cand: Vector2 = red_home + Vector2(ix * 0.5, iy * 0.5)
+							if cand.distance_to(red_home) > 10.5: continue
+							if _main.reason(cand, "lodge", 1) == "":
+								_damaged_lodge_pos = cand
+								s.submit_command({"t": "cast", "id": "lodge", "p": cand})
+								break
+			if tk >= 30 and !_sent_cmds.has("damage_and_destroy"):
+				_sent_cmds["damage_and_destroy"] = true
+				# Deterministically damage the 3rd Red lodge to exactly 30.0 HP on both sides
+				if _main.team_lodges[1].size() >= 3:
+					var red3_p: Vector2 = _main.team_lodges[1][2].p
+					_damaged_lodge_pos = red3_p
+					var r3 = _main.outposts.post(red3_p, 1)
+					if r3:
+						_main.outposts.damage(r3, r3.hp - 30.0, Vector2.ZERO, "smoulder")
+				# Deterministically destroy Blue's 2nd initial lodge and rebuild at the EXACT same spot!
+				if _main.team_lodges[0].size() >= 2:
+					_rebuilt_lodge_pos = _main.team_lodges[0][1].p
+					var b2 = _main.outposts.post(_rebuilt_lodge_pos, 0)
+					if b2:
+						_main.outposts.break_up(b2, Vector2.ZERO, true)
+			if tk >= 35 and !_sent_cmds.has("rebuild_blue"):
+				_sent_cmds["rebuild_blue"] = true
+				if me == 0 and _rebuilt_lodge_pos != Vector2.ZERO:
+					if _main.reason(_rebuilt_lodge_pos, "lodge", 0) == "":
+						s.submit_command({"t": "cast", "id": "lodge", "p": _rebuilt_lodge_pos})
+			if tk >= 55 and !_sent_cmds.has("resync"):
+				_sent_cmds["resync"] = true
+				if s.is_host():
+					s.host_trigger_resync()
+			if s.resync_count >= 1 and !_sent_cmds.has("verify_outposts"):
+				_sent_cmds["verify_outposts"] = true
+				# Verify damaged 3rd Red lodge STILL has 30.0 HP (not reset to 125.0!)
+				if _main.team_lodges[1].size() != 3:
+					return _fail("Expected 3 Red lodges after resync, got %d" % _main.team_lodges[1].size())
+				var post3 = _main.outposts.post(_main.team_lodges[1][2].p, 1)
+				if post3 == null or absf(post3.hp - 30.0) > 0.1:
+					return _fail("Damaged Red lodge HP lost after resync: got %.1f expected 30.0" % (post3.hp if post3 else -1.0))
+				# Verify ZERO duplicate alive outposts at the same position & ZERO hidden house nodes!
+				var seen_pos := {}
+				var hidden_houses := 0
+				for rec in _main.outposts.records:
+					if !rec.alive: continue
+					var key := "%d:%.2f:%.2f" % [rec.side, rec.p.x, rec.p.y]
+					if seen_pos.has(key):
+						return _fail("Duplicate alive outpost at " + key)
+					seen_pos[key] = true
+					if rec.kind == "house" and is_instance_valid(rec.node) and !rec.node.visible:
+						hidden_houses += 1
+				if hidden_houses > 0:
+					return _fail("Found %d hidden house models after resync!" % hidden_houses)
+			# Issue live orders AFTER resync during the 400-tick verification window
+			if tk >= 80 and !_sent_cmds.has("post_order1"):
+				_sent_cmds["post_order1"] = true
+				var my_u := []
+				for u in _main.units:
+					if u.team == me and !u.hero and u.role == "guardian": my_u.append(u.id)
+				s.submit_command({"t": "waypoint", "u": my_u, "p": _main.GATES[0] if me == 0 else _main.GATES[1], "patrol": true})
+			if tk >= 140 and !_sent_cmds.has("post_order2"):
+				_sent_cmds["post_order2"] = true
+				s.submit_command({"t": "train", "id": "guardian", "prod": 0})
+			if tk >= 220 and !_sent_cmds.has("post_order3"):
+				_sent_cmds["post_order3"] = true
+				var lead = _main.get_leader(me)
+				if lead != null: s.submit_command({"t": "cast", "id": "bloom", "p": lead.p})
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if !_sent_cmds.has("verify_outposts"):
+					return _fail("Post-resync outpost verification never ran")
+				return _finish_pass(s, "DAMAGED_RESYNC_400_OK lodges=%d:%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+
+		# Scenario: REPEATED RESYNC (20 consecutive resyncs with zero drift or outpost duplication)
+		elif _scenario == "repeated_resync":
+			if tk >= 10 and !_sent_cmds.has("move"):
+				_sent_cmds["move"] = true
+				var my_u := []
+				for u in _main.units:
+					if u.team == me and !u.hero and u.role == "guardian": my_u.append(u.id)
+				s.submit_command({"t": "send", "u": my_u, "p": _main.GATES[0], "f": false, "m": false})
+			if s.is_host() and !s.resyncing and _repeated_resync_done < 20 and tk >= _repeated_resync_next_tick:
+				_repeated_resync_done += 1
+				_repeated_resync_next_tick = tk + 4
+				s.host_trigger_resync()
+			if s.resync_count >= 20 and tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				var alive_cnt := 0
+				for rec in _main.outposts.records:
+					if rec.alive: alive_cnt += 1
+				return _finish_pass(s, "REPEATED_RESYNC_20_OK alive_outposts=%d" % alive_cnt)
+
+		# Scenario: RECONNECT WITH ACTIVE ORDERS (patrol + movement mid-march)
+		elif _scenario == "reconnect_orders":
+			if tk >= 15 and !_sent_cmds.has("march"):
+				_sent_cmds["march"] = true
+				var my_u := []
+				for u in _main.units:
+					if u.team == me and !u.hero and u.role == "guardian": my_u.append(u.id)
+				s.submit_command({"t": "waypoint", "u": my_u, "p": _main.GATES[0] if me == 0 else _main.GATES[1], "patrol": true})
+			if tk >= 50 and !_sent_cmds.has("drop"):
+				_sent_cmds["drop"] = true
+				if !s.is_host():
+					_reconnect_dropped = true
+					_reconnect_wall = _elapsed_wall
+					s.transport.close()
+					return false
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if s.reconnect_count < 1 or s.resync_count < 1:
+					return _fail("Reconnect with orders did not occur")
+				return _finish_pass(s, "RECONNECT_ORDERS_OK reconn=%d resync=%d" % [s.reconnect_count, s.resync_count])
 
 		# Scenario: FULL REMATCH (Match #1 -> Rematch -> Swap Sides -> 3-2-1 Countdown -> Match #2)
 		elif _scenario == "full_rematch":

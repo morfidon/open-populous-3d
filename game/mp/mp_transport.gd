@@ -34,6 +34,9 @@ func send_reliable(_data: PackedByteArray, _target_peer: int = 0) -> Error:
 func send_unreliable(_data: PackedByteArray, _target_peer: int = 0) -> Error:
 	return ERR_UNAVAILABLE
 
+func reject_peer(_peer_id: int) -> void:
+	pass
+
 func close() -> void:
 	_host = false
 	_connected = false

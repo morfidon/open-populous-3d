@@ -96,6 +96,15 @@ func send_unreliable(data: PackedByteArray, target_peer: int = 0) -> Error:
 	enet.set_target_peer(target_peer if target_peer > 0 else (_remote_peer_id if _remote_peer_id > 0 else 0))
 	return enet.put_packet(data)
 
+func reject_peer(peer_id: int) -> void:
+	if enet != null and _host and peer_id > 0:
+		enet.disconnect_peer(peer_id, false)
+	if peer_id == _remote_peer_id or peer_id <= 0:
+		_connected = false
+		_remote_peer_id = 0
+	if _host:
+		status_changed.emit("listening", "Rejected incompatible peer. Waiting for opponent...")
+
 func close() -> void:
 	if enet != null:
 		enet.close()
