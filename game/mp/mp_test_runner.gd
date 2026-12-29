@@ -25,6 +25,10 @@ var _port: int = 17777
 var _url: String = "ws://127.0.0.1:18765"
 var _room: String = "TEST"
 var _target_ticks: int = 160
+var _stress: bool = false
+var _test_rematch: bool = false
+var _rematch_requested: bool = false
+var _sp_phase: int = 0
 var _main = null
 var _sent_cmds: Dictionary = {}
 var _ready_sent: bool = false
@@ -41,10 +45,13 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a == "--unit": _role = "unit"
+		elif a == "--sp-regression": _role = "sp-regression"
 		elif a == "--enet-host": _role = "enet-host"
 		elif a == "--enet-guest": _role = "enet-guest"
 		elif a == "--room-host": _role = "room-host"
 		elif a == "--room-guest": _role = "room-guest"
+		elif a == "--stress": _stress = true
+		elif a == "--test-rematch": _test_rematch = true
 		elif a.begins_with("--mode="): _mode = a.substr(7)
 		elif a.begins_with("--port="): _port = a.substr(7).to_int()
 		elif a.begins_with("--url="): _url = a.substr(6)
@@ -130,6 +137,28 @@ func _process(dt: float) -> bool:
 	if s == null:
 		return false
 
+	# Single-player regression mode: verify Twin Gates + Long Tide vs AI still work cleanly.
+	if _role == "sp-regression":
+		if _sp_phase == 0 and _elapsed_wall > 0.2:
+			_sp_phase = 1
+			_main.expedition = false
+			_main.repeat_seed = true
+			_main.map_seed = 562
+			_main.new_match(false)
+		elif _sp_phase == 1 and _main.state == "play" and _main.tick_count >= 120:
+			print("SP_REGRESSION twin OK ticks=%d units=%d hp=%.1f mana=%.1f" % [_main.tick_count, _main.units.size(), _main.hp, _main.mana])
+			_sp_phase = 2
+			_main.expedition = true
+			_main.repeat_seed = true
+			_main.map_seed = 562
+			_main.new_match(false)
+		elif _sp_phase == 2 and _main.state == "play" and _main.tick_count >= 120:
+			print("SP_REGRESSION long OK ticks=%d units=%d hp=%.1f wood0=%d" % [_main.tick_count, _main.units.size(), _main.hp, _main.village.wood[0]])
+			_done = true
+			quit(0)
+			return true
+		return false
+
 	# Step 1: Connect transport once main is ready.
 	if s.transport == null and _elapsed_wall > 0.2:
 		match _role:
@@ -144,6 +173,15 @@ func _process(dt: float) -> bool:
 				if _elapsed_wall > 0.6:
 					s.join_online_room(_url, _room)
 		return false
+
+	# Step 2b: Rematch verification (both peers return to lobby while staying connected).
+	if _rematch_requested and s.session_state == "lobby" and s.is_connected_peer():
+		print("MP_REMATCH_OK role=%s connected=%s state=%s" % [_role, str(s.is_connected_peer()), s.session_state])
+		_done = true
+		OS.delay_msec(1500)
+		s.disconnect_session()
+		quit(0)
+		return true
 
 	# Step 2: Configure lobby & ready up.
 	if s.session_state == "lobby" and s.is_connected_peer():
@@ -171,21 +209,33 @@ func _process(dt: float) -> bool:
 			for u in _main.units:
 				if u.team == me and !u.hero and u.role == "guardian":
 					my_units.append(u.id)
-			var dest: Vector2 = _main.GATES[0] if me == 0 else _main.GATES[1]
+			var dest: Vector2 = _main.GATES[0] if (!_stress and me == 0) else (_main.GATES[1] if !_stress else _main.GATES[0])
 			s.submit_command({"t": "send", "u": my_units, "p": dest, "f": false, "m": false})
+		if tk >= 20 and !_sent_cmds.has("chat"):
+			_sent_cmds["chat"] = true
+			if s.is_host():
+				s.send_chat("gl hf from host")
+		if _stress and tk >= 22 and !_sent_cmds.has("upwell"):
+			_sent_cmds["upwell"] = true
+			var ford: Vector2 = _main.BRIDGES[0] if me == 0 else _main.BRIDGES[1]
+			s.submit_command({"t": "cast", "id": "upwell", "p": ford})
 		if tk >= 25 and !_sent_cmds.has("train"):
 			_sent_cmds["train"] = true
 			s.submit_command({"t": "train", "id": "guardian", "prod": 0})
+		if _stress and tk >= 35 and !_sent_cmds.has("pour_rally"):
+			_sent_cmds["pour_rally"] = true
+			s.submit_command({"t": "pour", "id": "shove"})
+			var prod_id: int = _main.rally.hearth_id(me) if _main.rally else 0
+			s.submit_command({"t": "rally", "prod": prod_id, "p": _main.get_home(me) + (Vector2(3.5, -1.0) if me == 0 else Vector2(-3.5, 1.0)), "clear": false})
 		if tk >= 45 and !_sent_cmds.has("spell"):
 			_sent_cmds["spell"] = true
 			var lead = _main.get_leader(me)
 			if lead != null:
 				s.submit_command({"t": "cast", "id": "bloom", "p": lead.p})
-		if tk >= 20 and !_sent_cmds.has("chat"):
-			_sent_cmds["chat"] = true
-			if s.is_host():
-				s.send_chat("gl hf from host")
-		if tk >= 60 and !_sent_cmds.has("resync") and _mode == "twin":
+		if _stress and tk >= 110 and !_sent_cmds.has("shove"):
+			_sent_cmds["shove"] = true
+			s.submit_command({"t": "cast", "id": "shove", "p": _main.GATES[0]})
+		if tk >= 60 and !_sent_cmds.has("resync") and _mode == "twin" and !_stress:
 			_sent_cmds["resync"] = true
 			if s.is_host():
 				s.host_trigger_resync()
@@ -195,6 +245,11 @@ func _process(dt: float) -> bool:
 				_role, _mode, me, tk, final_h, s.lockstep.desync_count, s.lockstep.last_verified_tick,
 				s.resync_count, s.chat_history.size(), _main.units.size(), _main.get_mana(0), _main.get_mana(1)
 			])
+			if _test_rematch and !_rematch_requested:
+				_rematch_requested = true
+				if s.is_host():
+					s.request_rematch()
+				return false
 			_done = true
 			var pass_ok: bool = s.lockstep.desync_count == 0 and s.lockstep.last_verified_tick >= _target_ticks
 			# Keep connection open briefly if host so guest also receives final hash.

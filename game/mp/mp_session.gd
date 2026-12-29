@@ -265,6 +265,9 @@ func request_rematch() -> void:
 	if !is_connected_peer():
 		return
 	_send_packet({"m": "rematch"}, true)
+	# Flush packet onto the wire before g.menu() blocks for globe rebuild.
+	if transport != null:
+		transport.poll()
 	_enter_rematch_lobby()
 
 func _enter_rematch_lobby() -> void:
