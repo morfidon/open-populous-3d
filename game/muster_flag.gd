@@ -136,7 +136,7 @@ func clear():
 
 func lost(id):
 	points.erase(id)
-	if !g.expedition and id==HOME:home_selected=false
+	if !g.expedition and id==(2 if g.mp_active and g.local_team==1 else HOME):home_selected=false
 	if !display_key.is_empty() and display_key[0]==id:display_key.clear()
 	last_hover.clear()
 

@@ -91,7 +91,7 @@ func hurt(c,amount):
 
 func can_cancel()->bool:
 	var c=fleet.selected()
-	return c!=null and !c.team and c.has("raise") and g.state=="play" and g.armed==""
+	return c!=null and c.team==(g.local_team if g.mp_active else 0) and c.has("raise") and g.state=="play" and g.armed==""
 
 func cancel()->bool:
 	if !can_cancel():return false

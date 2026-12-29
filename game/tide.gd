@@ -108,7 +108,7 @@ func occupy(dt):
 		if eligible and !extra:
 			bank_ticks[side]+=roundi(dt*TICKS)
 			bank[side]=bank_ticks[side]/float(TICKS)
-	g.hold=held[0]
+	g.hold=held[g.local_team if g.mp_active else 0]
 
 func resolve(dt):
 	if g.state!="play" or (g.testing and g.mission):return

@@ -82,7 +82,10 @@ func begin(side):
 	g.mixbus.spot("tide",p,.8,1.)
 	g.mixbus.hero("rift",p,.55)
 	g.inform("The sea is standing still." if !side else "The rival Navigator has stopped the sea.",4.)
-	if !g.casting==null:g.casting.clear(false)
+	if g.mp_active:
+		for c_obj in g.castings:
+			if c_obj:c_obj.clear(false)
+	elif g.casting!=null:g.casting.clear(false)
 	if g.armed!="":g.cancel_target()
 	return true
 

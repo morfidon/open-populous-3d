@@ -361,7 +361,9 @@ func assign(u,s,q,knees):
 		if g.village and u.role=="hand":
 			g.village.clear_job(u)
 			u.auto_work=false
-		if u.hero and g.casting:g.casting.clear(false)
+		if u.hero:
+			var c_obj=g.get_casting(u.team)
+			if c_obj:c_obj.clear(false)
 		if !g.order(u,q,u.role=="hand" or u.hero):return false
 		u.chain={"origin":u.p,"marks":[q],"index":0,"direction":1,"loop":false,"actual":q,
 			"version":w.revision,"check":g.elapsed+.09,"waiting":false,"retry":.0,"stone":s.id}

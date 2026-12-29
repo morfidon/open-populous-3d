@@ -208,16 +208,17 @@ func plan(p):
 	return result
 
 func preview(p):
-	for l in g.lodges:
+	var list=rows()
+	for l in list:
 		if !l.has("crew"):continue
 		for h in l.crew.hands:
 			if h.state!="gone" and (h.p.distance_squared_to(p)<1.51 or h.foot.distance_squared_to(p)<1.51):
 				return "Leave room around the carpenters."
-	if p!=previous or version!=w.revision or old_sites!=w.occupied.size() or old_lodges!=g.lodges.size():
+	if p!=previous or version!=w.revision or old_sites!=w.occupied.size() or old_lodges!=list.size():
 		previous=p
 		version=w.revision
 		old_sites=w.occupied.size()
-		old_lodges=g.lodges.size()
+		old_lodges=list.size()
 		advice="Choose a site the carpenters can reach on foot." if plan(p).is_empty() else ""
 	return advice
 
@@ -390,7 +391,7 @@ func place(p,duration,instant):
 		return false
 	var node=g.building("house",p,1.045,0,angle(p))
 	var l={"p":p,"node":node,"time":float(duration)}
-	g.lodges.append(l)
+	rows().append(l)
 	w.revision+=1
 	begin(l,plans,instant)
 	previous=Vector2.INF

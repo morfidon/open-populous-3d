@@ -59,7 +59,7 @@ func stop_action(u):
 		# A body thrown off its path gives up this route. A surviving
 		# carrier still owns the job queued after its current delivery.
 		g.village.clear_job(u,u.hp>.0 and u.task=="return" and u.cargo>0)
-	if u.hero and !u.team and g.armed!="" and g.A.ACTIONS[g.armed].kind=="spell":g.cancel_target()
+	if u.hero and u.team==(g.local_team if g.mp_active else 0) and g.armed!="" and g.A.ACTIONS[g.armed].kind=="spell":g.cancel_target()
 
 # The gear of a front fighter never changes, so its meshes are listed once.
 func worn(u,b)->Array:
