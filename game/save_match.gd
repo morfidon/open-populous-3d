@@ -152,7 +152,7 @@ func capture():
 	var data={"seed":g.map_seed,"long":g.expedition,"main":keys(g,MAIN),
 		"rng":g.unit_rng.state if g.get("unit_rng") else 0,"tick":g.get("tick_count"),"terrain":image_bytes(g.world,rows),"climate":climate(g.climate,rows),
 		"units":crew,"chosen":id_list(g.chosen),"groups":{},"flights":records(g.flights),
-		"gates":records(g.gates),"lab":records(g.lab_sites),"lodges":records(g.lodges),
+		"gates":records(g.gates),"lab":records(g.lab_sites),"lodges":records(g.team_lodges[0] if g.get("team_lodges") else g.lodges),
 		"oracle":keys(g.basin,ORACLE),"troops":actors(g.basin.troops,true),
 		"oracle_rng":g.basin.rng.state,
 		"rites":g.rites.snapshot(),"bodies":{},"outposts":{},"campaign":{}}

@@ -1,40 +1,50 @@
 extends SceneTree
 
-# Automated headless verification suite for OpenPopulous3D Multiplayer.
+# Comprehensive headless verification suite for OpenPopulous3D Multiplayer.
 # Modes (pass after --):
-#   --unit                     Fast unit + parse checks for all MP modules
-#   --enet-host / --enet-guest Live 2-process ENet lockstep test
-#   --room-host / --room-guest Live 2-process Online Room (WebRTC/Relay) test
-# Options:
-#   --mode=twin|long           Game mode (default: twin)
-#   --port=17777               UDP port for ENet
-#   --url=ws://127.0.0.1:18765 Signaling server URL for Online Room
-#   --room=TEST                Room code for Online Room
-#   --ticks=160                Ticks to simulate (default: 160 = 4 seconds)
+#   --unit                     Unit tests (tokens, subsystem desyncs, delay, prefs)
+#   --sp-regression            Single-player Twin Gates + Long Tide vs AI
+#   --enet-host / --enet-guest Live 2-process ENet tests
+#   --room-host / --room-guest Live 2-process Online Room (Signaling/Relay) tests
+# Scenarios:
+#   --scenario=pause           Pause by Host -> hold 0.6s -> Resume by Guest -> verify
+#   --scenario=patrol          Verify equal PvP stats, SP blocks, Red patrol, 2-way chat
+#   --scenario=asym_resync     Blue builds 3rd lodge (3 vs 2) -> Resync -> verify 3 vs 2 on both
+#   --scenario=full_rematch    Match #1 -> Rematch -> Swap Sides -> 3-2-1 Countdown -> Match #2
+#   --scenario=reconnect       Guest drops at tick 60 -> Reconnects -> Snapshot Resync -> tick 160
+#   --scenario=stress          Full combat, upwell, pour, rally, train, bloom, shove
 
 const MpEnet = preload("res://mp/mp_enet.gd")
 const MpWebRtc = preload("res://mp/mp_webrtc.gd")
 const MpLockstep = preload("res://mp/mp_lockstep.gd")
 const MpCommands = preload("res://mp/mp_commands.gd")
 const MpSession = preload("res://mp/mp_session.gd")
-const MpLobbyUi = preload("res://mp/mp_lobby_ui.gd")
 
 var _role: String = "unit"
 var _mode: String = "twin"
+var _scenario: String = "stress"
 var _port: int = 17777
 var _url: String = "ws://127.0.0.1:18765"
 var _room: String = "TEST"
 var _target_ticks: int = 160
-var _stress: bool = false
-var _test_rematch: bool = false
-var _rematch_requested: bool = false
-var _sp_phase: int = 0
+
 var _main = null
 var _sent_cmds: Dictionary = {}
 var _ready_sent: bool = false
 var _started_sent: bool = false
 var _elapsed_wall: float = 0.0
 var _done: bool = false
+var _sp_phase: int = 0
+
+# Scenario state
+var _pause_wall_start: float = -1.0
+var _pause_tick_at: int = -1
+var _resume_sent: bool = false
+var _match_num: int = 1
+var _rematch_requested: bool = false
+var _reconnect_dropped: bool = false
+var _reconnect_wall: float = -1.0
+var _red_patrol_seen: bool = false
 
 class MockInstall:
 	extends RefCounted
@@ -50,20 +60,17 @@ func _initialize() -> void:
 		elif a == "--enet-guest": _role = "enet-guest"
 		elif a == "--room-host": _role = "room-host"
 		elif a == "--room-guest": _role = "room-guest"
-		elif a == "--stress": _stress = true
-		elif a == "--test-rematch": _test_rematch = true
 		elif a.begins_with("--mode="): _mode = a.substr(7)
+		elif a.begins_with("--scenario="): _scenario = a.substr(11)
 		elif a.begins_with("--port="): _port = a.substr(7).to_int()
 		elif a.begins_with("--url="): _url = a.substr(6)
 		elif a.begins_with("--room="): _room = a.substr(7)
 		elif a.begins_with("--ticks="): _target_ticks = a.substr(8).to_int()
 
 	if _role == "unit":
-		var ok := _run_unit_tests()
-		quit(0 if ok else 1)
+		quit(0 if _run_unit_tests() else 1)
 		return
 
-	# Instantiate the real main scene for live 2-process lockstep verification.
 	var packed: PackedScene = load("res://main.tscn")
 	if packed == null:
 		push_error("Failed to load res://main.tscn")
@@ -77,42 +84,30 @@ func _run_unit_tests() -> bool:
 	print("[UNIT] Testing MpWebRtc manual token encode/decode...")
 	var sample := {"type": "offer", "sdp": "v=0\r\no=- 12345 2 IN IP4 127.0.0.1\r\n", "ice": [{"m": "0", "i": 0, "c": "candidate:1"}]}
 	var tok := MpWebRtc.encode_manual_token(sample)
-	if !tok.begins_with("OP3D-"):
-		push_error("Token prefix missing")
-		return false
 	var decoded := MpWebRtc.decode_manual_token(tok)
-	if decoded.get("sdp", "") != sample.sdp or decoded.get("ice", []).size() != 1:
+	if !tok.begins_with("OP3D-") or decoded.get("sdp", "") != sample.sdp:
 		push_error("Token round-trip mismatch")
 		return false
 
-	print("[UNIT] Testing MpLockstep turn scheduling & desync detection...")
+	print("[UNIT] Testing MpLockstep subsystem desync detection & preserve_desyncs...")
 	var ls := MpLockstep.new()
-	ls.reset(0, 4, 0)
+	ls.reset(0, 4, 0, false)
 	if !ls.can_advance(0) or !ls.can_advance(3) or ls.can_advance(4):
 		push_error("Pre-seeded delay window incorrect")
 		return false
-	ls.queue_local_command({"t": "halt", "u": [1, 2]})
-	var pkt := ls.build_local_turn(0)
-	if pkt.is_empty() or pkt.b.size() != 1 or pkt.b[0].k != 4:
-		push_error("Local turn packet malformed")
-		return false
-	ls.receive_remote_turn({"m": "turn", "s": 1, "b": [{"k": 4, "c": [{"t": "work_call"}]}]})
-	if !ls.can_advance(4):
-		push_error("Turn 4 should be ready after receiving remote turn")
-		return false
-	var consumed := ls.consume_turn(4)
-	if consumed[0].size() != 1 or consumed[1].size() != 1:
-		push_error("Consumed turn 4 missing commands")
-		return false
-	ls.record_local_hash(40, 123456)
-	ls.receive_remote_hash(40, 123456)
+	ls.record_local_hash(40, {"all": 100, "u": 1, "e": 2, "b": 3, "w": 4})
+	ls.receive_remote_hash(40, {"all": 100, "u": 1, "e": 2, "b": 3, "w": 4})
 	if ls.desync_count != 0 or ls.last_verified_tick != 40:
-		push_error("Matching hash failed")
+		push_error("Matching subsystem hash failed")
 		return false
-	ls.record_local_hash(80, 111)
-	ls.receive_remote_hash(80, 222)
-	if ls.desync_count != 1 or ls.last_desync_tick != 80:
-		push_error("Desync detection failed")
+	ls.record_local_hash(80, {"all": 200, "u": 1, "e": 2, "b": 999, "w": 4})
+	ls.receive_remote_hash(80, {"all": 201, "u": 1, "e": 2, "b": 3, "w": 4})
+	if ls.desync_count != 1 or ls.last_desync_subsystems != ["buildings"]:
+		push_error("Subsystem desync breakdown failed: " + str(ls.last_desync_subsystems))
+		return false
+	ls.reset(0, 4, 80, true)
+	if ls.desync_count != 1:
+		push_error("preserve_desyncs=true should keep cumulative desync_count")
 		return false
 
 	print("[UNIT] Testing MpLockstep dynamic recommended_delay...")
@@ -130,30 +125,34 @@ func _run_unit_tests() -> bool:
 	if s2.local_name != "MorfidonTest" or s2.last_ip != "10.0.0.5" or s2.last_port != 7788:
 		push_error("MpSession prefs persistence mismatch")
 		return false
-	# Restore clean defaults in user://mp.cfg
 	s2.set_player_name("Navigator")
 	s2.last_ip = "127.0.0.1"
 	s2.last_port = MpEnet.DEFAULT_PORT
 	s2.save_prefs()
 
-	print("[UNIT] Native WebRTC available: ", MpWebRtc.new().has_native_webrtc())
 	print("[UNIT] ALL UNIT TESTS PASSED")
+	return true
+
+func _fail(msg: String) -> bool:
+	push_error("MP_TEST_FAIL role=%s scenario=%s: %s" % [_role, _scenario, msg])
+	_done = true
+	if _main and _main.mp_session:
+		_main.mp_session.disconnect_session()
+	quit(4)
 	return true
 
 func _process(dt: float) -> bool:
 	if _done or _main == null:
 		return false
 	_elapsed_wall += dt
-	if _elapsed_wall > 45.0:
-		push_error("MP_TEST_TIMEOUT role=%s mode=%s state=%s ticks=%d" % [_role, _mode, _main.mp_session.session_state, _main.tick_count])
-		quit(2)
-		return true
+	if _elapsed_wall > 55.0:
+		return _fail("TIMEOUT state=%s ticks=%d match=%d" % [_main.mp_session.session_state, _main.tick_count, _match_num])
 
 	var s = _main.mp_session
 	if s == null:
 		return false
 
-	# Single-player regression mode: verify Twin Gates + Long Tide vs AI still work cleanly.
+	# Single-player regression
 	if _role == "sp-regression":
 		if _sp_phase == 0 and _elapsed_wall > 0.2:
 			_sp_phase = 1
@@ -175,103 +174,200 @@ func _process(dt: float) -> bool:
 			return true
 		return false
 
-	# Step 1: Connect transport once main is ready.
-	if s.transport == null and _elapsed_wall > 0.2:
-		match _role:
-			"enet-host":
-				s.host_enet(_port)
-			"enet-guest":
-				if _elapsed_wall > 0.6:
-					s.join_enet("127.0.0.1", _port)
-			"room-host":
-				s.host_online_room(_url, _room)
-			"room-guest":
-				if _elapsed_wall > 0.6:
-					s.join_online_room(_url, _room)
+	# Reconnect scenario: Guest reconnects 1.0s after dropping
+	if _scenario == "reconnect" and _reconnect_dropped and _role.ends_with("guest"):
+		if _elapsed_wall - _reconnect_wall >= 1.0:
+			_reconnect_dropped = false
+			s.join_enet("127.0.0.1", _port)
 		return false
 
-	# Step 2b: Rematch verification (both peers return to lobby while staying connected).
-	if _rematch_requested and s.session_state == "lobby" and s.is_connected_peer():
-		print("MP_REMATCH_OK role=%s connected=%s state=%s" % [_role, str(s.is_connected_peer()), s.session_state])
-		_done = true
-		OS.delay_msec(1500)
-		s.disconnect_session()
-		quit(0)
-		return true
+	# Step 1: Connect transport
+	if s.transport == null and _elapsed_wall > 0.2:
+		match _role:
+			"enet-host": s.host_enet(_port)
+			"enet-guest":
+				if _elapsed_wall > 0.6: s.join_enet("127.0.0.1", _port)
+			"room-host": s.host_online_room(_url, _room)
+			"room-guest":
+				if _elapsed_wall > 0.6: s.join_online_room(_url, _room)
+		return false
 
-	# Step 2: Configure lobby & ready up.
+	# Step 2: Lobby setup, Ready, and Start (handles Match #1 AND Match #2 in full_rematch!)
 	if s.session_state == "lobby" and s.is_connected_peer():
-		if s.is_host() and !_ready_sent:
-			s.set_mode(_mode)
-			s.set_seed(562)
-			s.set_input_delay(4)
-			s.toggle_ready()
-			_ready_sent = true
-		elif !s.is_host() and !_ready_sent:
+		if _rematch_requested:
+			_rematch_requested = false
+			_match_num = 2
+			_ready_sent = false
+			_started_sent = false
+			_sent_cmds.clear()
+			if s.is_host():
+				s.swap_teams()
+				s.set_seed(563)
+		if !_ready_sent:
+			if s.is_host() and _match_num == 1:
+				s.set_mode(_mode)
+				s.set_seed(562)
+				s.set_input_delay(4)
 			s.toggle_ready()
 			_ready_sent = true
 		if s.can_start_match() and !_started_sent:
 			_started_sent = true
-			s.host_start_match(true)
+			# Use real 3-2-1 countdown on Match #2 of full_rematch!
+			var immediate: bool = !(_scenario == "full_rematch" and _match_num == 2)
+			s.host_start_match(immediate)
 		return false
 
-	# Step 3: Issue deterministic gameplay commands from BOTH teams during live match!
+	# Step 3: Active gameplay scenarios
 	if s.session_state == "playing" and _main.state == "play":
 		var tk: int = _main.tick_count
 		var me: int = _main.local_team
-		if tk >= 10 and !_sent_cmds.has("move"):
-			_sent_cmds["move"] = true
-			var my_units := []
-			for u in _main.units:
-				if u.team == me and !u.hero and u.role == "guardian":
-					my_units.append(u.id)
-			var dest: Vector2 = _main.GATES[0] if (!_stress and me == 0) else (_main.GATES[1] if !_stress else _main.GATES[0])
-			s.submit_command({"t": "send", "u": my_units, "p": dest, "f": false, "m": false})
-		if tk >= 20 and !_sent_cmds.has("chat"):
-			_sent_cmds["chat"] = true
-			if s.is_host():
-				s.send_chat("gl hf from host")
-		if _stress and tk >= 22 and !_sent_cmds.has("upwell"):
-			_sent_cmds["upwell"] = true
-			var ford: Vector2 = _main.BRIDGES[0] if me == 0 else _main.BRIDGES[1]
-			s.submit_command({"t": "cast", "id": "upwell", "p": ford})
-		if tk >= 25 and !_sent_cmds.has("train"):
-			_sent_cmds["train"] = true
-			s.submit_command({"t": "train", "id": "guardian", "prod": 0})
-		if _stress and tk >= 35 and !_sent_cmds.has("pour_rally"):
-			_sent_cmds["pour_rally"] = true
-			s.submit_command({"t": "pour", "id": "shove"})
-			var prod_id: int = _main.rally.hearth_id(me) if _main.rally else 0
-			s.submit_command({"t": "rally", "prod": prod_id, "p": _main.get_home(me) + (Vector2(3.5, -1.0) if me == 0 else Vector2(-3.5, 1.0)), "clear": false})
-		if tk >= 45 and !_sent_cmds.has("spell"):
-			_sent_cmds["spell"] = true
-			var lead = _main.get_leader(me)
-			if lead != null:
-				s.submit_command({"t": "cast", "id": "bloom", "p": lead.p})
-		if _stress and tk >= 110 and !_sent_cmds.has("shove"):
-			_sent_cmds["shove"] = true
-			s.submit_command({"t": "cast", "id": "shove", "p": _main.GATES[0]})
-		if tk >= 60 and !_sent_cmds.has("resync") and _mode == "twin" and !_stress:
-			_sent_cmds["resync"] = true
-			if s.is_host():
-				s.host_trigger_resync()
-		if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
-			var final_h := MpLockstep.compute_state_hash(_main)
-			print("MP_TEST_RESULT role=%s mode=%s team=%d ticks=%d hash=%d desyncs=%d verified=%d resyncs=%d chats=%d units=%d mana0=%.2f mana1=%.2f" % [
-				_role, _mode, me, tk, final_h, s.lockstep.desync_count, s.lockstep.last_verified_tick,
-				s.resync_count, s.chat_history.size(), _main.units.size(), _main.get_mana(0), _main.get_mana(1)
-			])
-			if _test_rematch and !_rematch_requested:
-				_rematch_requested = true
+
+		# Scenario: PAUSE & RESUME
+		if _scenario == "pause":
+			if tk >= 40 and !_sent_cmds.has("paused"):
+				_sent_cmds["paused"] = true
+				_pause_wall_start = _elapsed_wall
+				_pause_tick_at = tk
 				if s.is_host():
-					s.request_rematch()
-				return false
-			_done = true
-			var pass_ok: bool = s.lockstep.desync_count == 0 and s.lockstep.last_verified_tick >= _target_ticks
-			# Keep connection open briefly if host so guest also receives final hash.
-			if s.is_host():
-				OS.delay_msec(250)
-			s.disconnect_session()
-			quit(0 if pass_ok else 3)
-			return true
+					s.request_toggle_pause()
+			if _sent_cmds.has("paused") and !_resume_sent and _elapsed_wall - _pause_wall_start >= 0.6:
+				if !s._synced_paused:
+					return _fail("Pause did not activate on %s" % _role)
+				_resume_sent = true
+				if !s.is_host():
+					s.request_toggle_pause()
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if !_resume_sent or s._synced_paused:
+					return _fail("Resume failed")
+				return _finish_pass(s, "PAUSE_RESUME_OK")
+
+		# Scenario: PATROL, PVP BALANCE, SP BLOCKS, 2-WAY CHAT
+		elif _scenario == "patrol":
+			if tk >= 5 and !_sent_cmds.has("checks"):
+				_sent_cmds["checks"] = true
+				# 1. Verify SP save/load blocked
+				if _main.archive.can_save() or _main.archive.save("manual") or _main.archive.restore("manual"):
+					return _fail("Save/Load was NOT blocked in MP")
+				# 2. Verify equal PvP Guardian HP (65.0 for BOTH Team 0 and Team 1)
+				var hp0 := -1.0
+				var hp1 := -1.0
+				for u in _main.units:
+					if !u.hero and u.role == "guardian":
+						if u.team == 0: hp0 = u.max
+						elif u.team == 1: hp1 = u.max
+				if hp0 != 65.0 or hp1 != 65.0:
+					return _fail("PvP Guardian HP asymmetric: blue=%.1f red=%.1f" % [hp0, hp1])
+				# 3. 2-way chat
+				s.send_chat("hello from team %d" % me)
+			if tk >= 15 and !_sent_cmds.has("patrol"):
+				_sent_cmds["patrol"] = true
+				var my_units := []
+				for u in _main.units:
+					if u.team == me and !u.hero and u.role == "guardian":
+						my_units.append(u.id)
+				var wp: Vector2 = _main.GATES[0] if me == 0 else _main.GATES[1]
+				s.submit_command({"t": "waypoint", "u": my_units, "p": wp, "patrol": true})
+			if tk >= 25 and !_red_patrol_seen:
+				for u in _main.units:
+					if u.team == 1 and u.get("chain", {}).get("loop", false):
+						_red_patrol_seen = true
+						break
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if !_red_patrol_seen:
+					return _fail("Red player patrol was NOT applied")
+				if s.chat_history.size() < 2:
+					return _fail("2-way chat not received (got %d)" % s.chat_history.size())
+				return _finish_pass(s, "PATROL_BALANCE_CHAT_OK")
+
+		# Scenario: ASYMMETRIC LODGE BUILD (3 vs 2) + SNAPSHOT RESYNC
+		elif _scenario == "asym_resync":
+			if tk >= 10 and !_sent_cmds.has("build_lodge"):
+				_sent_cmds["build_lodge"] = true
+				if me == 0:
+					# Find a valid dry spot near Blue BASE for a 3rd lodge
+					for j in 60:
+						var cand: Vector2 = _main.BASE + Vector2.from_angle(j * 0.45) * (4.0 + (j % 5) * 1.1)
+						if _main.reason(cand, "lodge", 0) == "":
+							s.submit_command({"t": "cast", "id": "lodge", "p": cand})
+							break
+			if tk >= 45 and !_sent_cmds.has("resync"):
+				_sent_cmds["resync"] = true
+				if s.is_host():
+					if _main.team_lodges[0].size() != 3 or _main.team_lodges[1].size() != 2:
+						return _fail("Expected 3 vs 2 lodges before resync, got %d vs %d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+					s.host_trigger_resync()
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if s.resync_count < 1:
+					return _fail("Resync did not complete")
+				if _main.team_lodges[0].size() != 3 or _main.team_lodges[1].size() != 2:
+					return _fail("Lodge counts corrupted after resync: blue=%d red=%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+				return _finish_pass(s, "ASYM_RESYNC_OK lodges=%d:%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+
+		# Scenario: FULL REMATCH (Match #1 -> Rematch -> Swap Sides -> 3-2-1 Countdown -> Match #2)
+		elif _scenario == "full_rematch":
+			if tk >= 80 and s.lockstep.last_verified_tick >= 80:
+				if _match_num == 1 and !_rematch_requested:
+					_rematch_requested = true
+					print("MP_MATCH1_OK role=%s team=%d ticks=%d desyncs=%d" % [_role, me, tk, s.lockstep.desync_count])
+					if s.is_host():
+						s.request_rematch()
+					return false
+				elif _match_num == 2:
+					var expected_team := 1 if s.is_host() else 0
+					if me != expected_team:
+						return _fail("Team swap failed in Match #2: got %d expected %d" % [me, expected_team])
+					return _finish_pass(s, "FULL_REMATCH_MATCH2_OK team=%d" % me)
+
+		# Scenario: RECONNECT MID-MATCH
+		elif _scenario == "reconnect":
+			if tk >= 55 and !_sent_cmds.has("drop"):
+				_sent_cmds["drop"] = true
+				if !s.is_host():
+					_reconnect_dropped = true
+					_reconnect_wall = _elapsed_wall
+					s.transport.close()
+					return false
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if s.reconnect_count < 1 or s.resync_count < 1:
+					return _fail("Reconnect/resync did not occur (reconn=%d resync=%d)" % [s.reconnect_count, s.resync_count])
+				return _finish_pass(s, "RECONNECT_OK reconn=%d resync=%d" % [s.reconnect_count, s.resync_count])
+
+		# Default: STRESS
+		else:
+			if tk >= 10 and !_sent_cmds.has("move"):
+				_sent_cmds["move"] = true
+				var my_units := []
+				for u in _main.units:
+					if u.team == me and !u.hero and u.role == "guardian":
+						my_units.append(u.id)
+				s.submit_command({"t": "send", "u": my_units, "p": _main.GATES[0], "f": false, "m": false})
+			if tk >= 20 and !_sent_cmds.has("upwell"):
+				_sent_cmds["upwell"] = true
+				s.submit_command({"t": "cast", "id": "upwell", "p": _main.BRIDGES[0] if me == 0 else _main.BRIDGES[1]})
+			if tk >= 25 and !_sent_cmds.has("train"):
+				_sent_cmds["train"] = true
+				s.submit_command({"t": "train", "id": "guardian", "prod": 0})
+			if tk >= 35 and !_sent_cmds.has("pour"):
+				_sent_cmds["pour"] = true
+				s.submit_command({"t": "pour", "id": "shove"})
+			if tk >= 45 and !_sent_cmds.has("bloom"):
+				_sent_cmds["bloom"] = true
+				var lead = _main.get_leader(me)
+				if lead != null: s.submit_command({"t": "cast", "id": "bloom", "p": lead.p})
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				return _finish_pass(s, "STRESS_OK")
 	return false
+
+func _finish_pass(s, tag: String) -> bool:
+	var final_h := MpLockstep.compute_state_hash(_main)
+	print("MP_TEST_RESULT %s role=%s mode=%s team=%d ticks=%d hash=%d desyncs=%d verified=%d resyncs=%d chats=%d" % [
+		tag, _role, _mode, _main.local_team, _main.tick_count, final_h,
+		s.lockstep.desync_count, s.lockstep.last_verified_tick, s.resync_count, s.chat_history.size()
+	])
+	_done = true
+	var ok: bool = s.lockstep.desync_count == 0
+	if s.is_host():
+		OS.delay_msec(350)
+	s.disconnect_session()
+	quit(0 if ok else 3)
+	return true

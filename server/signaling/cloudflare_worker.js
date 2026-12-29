@@ -33,14 +33,16 @@ export class RoomObject {
         try { msg = JSON.parse(ev.data); } catch { return; }
         if (msg.type === "join") {
           const role = msg.role === "host" ? "host" : "guest";
-          this.peers.set(server, { role });
+          this.peers.set(server, { role, webrtc: Boolean(msg.webrtc) });
           server.send(JSON.stringify({ type: "joined", room: msg.room, role }));
           if (this.peers.size >= 2) {
+            const vals = Array.from(this.peers.values());
+            const mode = vals.every((p) => p.webrtc) ? "webrtc" : "relay";
             for (const ws of this.peers.keys()) {
-              ws.send(JSON.stringify({ type: "peer_joined", room: msg.room }));
+              ws.send(JSON.stringify({ type: "peer_joined", room: msg.room, mode }));
             }
           }
-        } else if (msg.type === "signal") {
+        } else if (msg.type === "fallback_relay" || msg.type === "signal") {
           for (const ws of this.peers.keys()) {
             if (ws !== server) ws.send(ev.data);
           }

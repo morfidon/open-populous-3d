@@ -8,6 +8,7 @@ extends "res://mp/mp_transport.gd"
 #   3) Serverless Manual P2P SDP Offer/Answer token copy-paste mode.
 
 const DEFAULT_SIGNALING_URL: String = "ws://127.0.0.1:8765"
+const P2P_FALLBACK_TIMEOUT_MS: int = 6000
 const DEFAULT_STUN_SERVERS: Array = [
 	"stun:stun.l.google.com:19302",
 	"stun:stun1.l.google.com:19302"
@@ -31,6 +32,7 @@ var _local_sdp: Dictionary = {}
 var _local_candidates: Array = []
 var _manual_token_emitted: bool = false
 var _manual_gather_ticks: int = 0
+var _rtc_started_ms: int = 0
 
 func _init() -> void:
 	_rtc_available = _probe_webrtc()
@@ -247,13 +249,19 @@ func _handle_ws_text(text: String) -> void:
 				status_changed.emit("connecting", "Joined room %s. Handshaking..." % room_code)
 		"peer_joined":
 			_remote_peer_id = 2 if _host else 1
+			var negotiated_mode: String = str(msg.get("mode", "relay" if use_relay_fallback else "webrtc"))
+			use_relay_fallback = (negotiated_mode == "relay") or !_rtc_available
 			if use_relay_fallback:
 				_connected = true
 				status_changed.emit("connected", "Connected via Room %s (Relay)." % room_code)
 				peer_connected.emit(_remote_peer_id)
 			else:
+				_rtc_started_ms = Time.get_ticks_msec()
 				status_changed.emit("connecting", "Opponent found in %s. Negotiating P2P..." % room_code)
 				_setup_rtc(_host)
+		"fallback_relay":
+			if !use_relay_fallback and !manual_mode:
+				_switch_to_relay("Peer requested Relay fallback.")
 		"peer_left":
 			if _connected:
 				_connected = false
@@ -287,6 +295,7 @@ func poll() -> void:
 					"type": "join",
 					"room": room_code,
 					"role": "host" if _host else "guest",
+					"webrtc": _rtc_available,
 					"relay": use_relay_fallback
 				})
 			while ws != null and ws.get_available_packet_count() > 0:
@@ -309,6 +318,10 @@ func poll() -> void:
 
 	if rtc != null:
 		rtc.poll()
+		if !manual_mode and !_connected and !use_relay_fallback and _rtc_started_ms > 0 and Time.get_ticks_msec() - _rtc_started_ms >= P2P_FALLBACK_TIMEOUT_MS:
+			_ws_send_json({"type": "fallback_relay", "room": room_code})
+			_switch_to_relay("P2P timed out; switched to Room Relay.")
+			return
 		if manual_mode and !_manual_token_emitted and !_local_sdp.is_empty():
 			_manual_gather_ticks += 1
 			# Wait ~0.6s for ICE candidates to gather before emitting compact token.
@@ -345,6 +358,24 @@ func poll() -> void:
 				var pkt2: PackedByteArray = dc_unreliable.get_packet()
 				if pkt2.size() > 0:
 					packet_received.emit(_remote_peer_id, pkt2)
+
+func _switch_to_relay(reason: String) -> void:
+	if dc_reliable != null:
+		dc_reliable.close()
+		dc_reliable = null
+	if dc_unreliable != null:
+		dc_unreliable.close()
+		dc_unreliable = null
+	if rtc != null:
+		rtc.close()
+		rtc = null
+	use_relay_fallback = true
+	_rtc_started_ms = 0
+	if !_connected and ws != null and ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_connected = true
+		_remote_peer_id = 2 if _host else 1
+		status_changed.emit("connected", "%s (Room %s)" % [reason, room_code])
+		peer_connected.emit(_remote_peer_id)
 
 func send_reliable(data: PackedByteArray, _target_peer: int = 0) -> Error:
 	if !_connected:

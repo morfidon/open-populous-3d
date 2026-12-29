@@ -594,7 +594,7 @@ func _build_hud_bar() -> void:
 	_hud_pause_btn = Button.new()
 	_hud_pause_btn.text = "Pause"
 	_style_button(_hud_pause_btn)
-	_hud_pause_btn.pressed.connect(func(): if g.mp_session: g.mp_session.submit_command({"t": "pause"}))
+	_hud_pause_btn.pressed.connect(func(): if g.mp_session: g.mp_session.request_toggle_pause())
 	row.add_child(_hud_pause_btn)
 
 	_hud_leave_btn = Button.new()
@@ -793,7 +793,10 @@ func _process(_dt: float) -> void:
 	_hud_ping.text = "%dms / %dt" % [s.ping_ms, s.input_delay]
 	_hud_resync_btn.visible = s.is_host()
 	_hud_resync_btn.disabled = s.resyncing
-	if s.resyncing:
+	if s.opponent_disconnected:
+		_hud_sync.text = "Waiting reconnect..."
+		_hud_sync.add_theme_color_override("font_color", C_AMBER)
+	elif s.resyncing:
 		_hud_sync.text = "Resyncing..."
 		_hud_sync.add_theme_color_override("font_color", C_AMBER)
 	elif s._synced_paused:
@@ -801,7 +804,8 @@ func _process(_dt: float) -> void:
 		_hud_sync.add_theme_color_override("font_color", C_AMBER)
 		_hud_pause_btn.text = "Resume"
 	elif s.lockstep.desync_count > 0:
-		_hud_sync.text = "Desync (%d)" % s.lockstep.desync_count
+		var subs := ",".join(s.lockstep.last_desync_subsystems)
+		_hud_sync.text = "Desync (%d%s)" % [s.lockstep.desync_count, (":" + subs) if subs != "" else ""]
 		_hud_sync.add_theme_color_override("font_color", C_RED)
 		_hud_pause_btn.text = "Pause"
 	elif s.lockstep.waiting_for_peer:

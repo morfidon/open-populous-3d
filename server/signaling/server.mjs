@@ -38,6 +38,7 @@ class WsClient {
     this.buffer = Buffer.alloc(0);
     this.room = null;
     this.role = null;
+    this.webrtc = false;
     this.closed = false;
 
     socket.on("data", (chunk) => this._onData(chunk));
@@ -149,11 +150,16 @@ class WsClient {
       }
       this.room = code;
       this.role = role;
+      this.webrtc = Boolean(msg.webrtc);
       this.sendText({ type: "joined", room: code, role });
       if (r.host && r.guest) {
-        r.host.sendText({ type: "peer_joined", room: code });
-        r.guest.sendText({ type: "peer_joined", room: code });
+        const mode = (r.host.webrtc && r.guest.webrtc) ? "webrtc" : "relay";
+        r.host.sendText({ type: "peer_joined", room: code, mode });
+        r.guest.sendText({ type: "peer_joined", room: code, mode });
       }
+    } else if (msg.type === "fallback_relay") {
+      const other = this._peer();
+      if (other) other.sendText({ type: "fallback_relay", room: this.room });
     } else if (msg.type === "signal") {
       const other = this._peer();
       if (other) other.sendText(msg);

@@ -804,7 +804,7 @@ func monitor_start(u,mark):
 	if u.role!="mender":g.mixbus.battle(u,u.p)
 	var mode=u.attack_style
 	u.cd=DELAY[u.role] if g.expedition else (1.28 if u.hero else 1.62)
-	u.time=HITS[u.role] if g.expedition else (23. if u.hero else (10. if u.team==1 else 12.))
+	u.time=HITS[u.role] if g.expedition else (23. if u.hero else (12. if (g.mp_active or u.team==0) else 10.))
 	u.action_type=u.foe_type if u.foe_type!="" else "unit"
 	u.target=mark.id
 	u.attack_anim="renew" if mode=="mender" else "cast"

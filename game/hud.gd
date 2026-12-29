@@ -826,7 +826,9 @@ func press(s,b,shift=null,ctrl=null,alt=null):
 			"long":g.expedition=true;g.begin()
 			"multiplayer":
 				if g.mp_lobby:g.mp_lobby.open_lobby()
-			"replay":g.repeat_seed=true;g.begin()
+			"replay":
+				if g.mp_active and g.mp_session:g.mp_session.request_rematch()
+				else:g.repeat_seed=true;g.begin()
 			"objective","tide":
 				if g.tide:g.tide.visit()
 			"crown","reach":

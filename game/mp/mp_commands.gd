@@ -21,6 +21,11 @@ static func resolve_units(g, ids: Array, side: int) -> Array:
 	return out
 
 static func execute_turn(g, turn_data: Dictionary) -> void:
+	# Never allow single-player test/cheat flags inside multiplayer execution.
+	if g.testing:
+		g.testing = false
+	if g.free_play:
+		g.free_play = false
 	# Always execute Team 0 commands, then Team 1 commands for strict determinism.
 	for side in [0, 1]:
 		var cmds: Array = turn_data.get(side, [])
@@ -224,10 +229,7 @@ static func _exec_waypoint(g, side: int, cmd: Dictionary) -> void:
 	if group.is_empty():
 		return
 	var patrol: bool = bool(cmd.get("patrol", false))
-	var saved_chosen = g.chosen
-	g.chosen = group
-	g.waypoints.command(p, patrol)
-	g.chosen = saved_chosen
+	g.waypoints.command(p, patrol, side, group)
 
 static func _exec_train(g, side: int, cmd: Dictionary) -> void:
 	var id: String = str(cmd.get("id", ""))

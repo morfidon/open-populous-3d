@@ -893,7 +893,7 @@ func spawn(point,team,hero=false,role="guardian"):
 		for pose in ["idle","cast"]:lib.add_animation(pose,clips[kind].get_animation(pose))
 	player.speed_scale=settings.speed
 	player.play("idle")
-	var maxhp=190. if hero else (65. if team==0 else 59.)
+	var maxhp=190. if hero else (65. if (mp_active or team==0) else 59.)
 	if role=="echo":
 		maxhp=42.
 		model.scale=Vector3.ONE*.278
@@ -2241,6 +2241,9 @@ func menu():
 	expiry=0.
 	new_match(true)
 func pause_game():
+	if mp_active and mp_session:
+		mp_session.request_toggle_pause()
+		return
 	photo=false
 	hud.visible=true
 	if state=="play":
@@ -2658,6 +2661,9 @@ func _input(e):
 			return
 		if hud.has_method("menu_key") and hud.menu_key(e):return
 		if e.keycode==KEY_P and e.alt_pressed and state in ["play","pause"]:
+			if mp_active:
+				inform("Test mode is disabled in Multiplayer.",2.5)
+				return
 			if testing:end_free_play()
 			testing=!testing
 			armed=""
@@ -2679,6 +2685,9 @@ func _input(e):
 		if e.keycode==KEY_F10 and state=="play":photo=!photo;hud.visible=!photo;return
 		if e.keycode==KEY_F3:stats=!stats
 		if e.ctrl_pressed and e.keycode in [KEY_S,KEY_L]:
+			if mp_active:
+				inform("Save/Load is disabled in Multiplayer.",2.5)
+				return
 			if e.keycode==KEY_S:archive.save()
 			else:archive.restore()
 			return
@@ -2691,6 +2700,7 @@ func _input(e):
 			if mp_lobby:mp_lobby.open_lobby()
 			return
 		if e.keycode==KEY_R and state=="pause":
+			if mp_active:return
 			if mission:atlas.launch(stage_index)
 			else:
 				repeat_seed=true
@@ -2743,7 +2753,7 @@ func _input(e):
 				zoom=21.
 				inform("The outlying shrine   /   Space   Home",4.)
 			KEY_P:
-				if mp_active and mp_session:mp_session.submit_command({"t":"pause"})
+				if mp_active and mp_session:mp_session.request_toggle_pause()
 				else:pause_game()
 			KEY_F:select_army()
 			KEY_SPACE:go_home()
