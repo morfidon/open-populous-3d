@@ -25,6 +25,9 @@ var _transport_tab: int = 0 # 0 = LAN/ENet, 1 = Online Room, 2 = Direct P2P Code
 # Lobby widgets
 var _backdrop: ColorRect
 var _card: PanelContainer
+var _name_input: LineEdit
+var _countdown_banner: PanelContainer
+var _countdown_label: Label
 var _tab_btns: Array = []
 var _tab_pages: Array = []
 
@@ -179,15 +182,42 @@ func _build_lobby() -> void:
 
 	# Header
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
 	root.add_child(header)
 	var title := _make_label("MULTIPLAYER  —  VERSUS", 24, C_HONEY)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	header.add_child(_make_label("Name:", 13, C_MUTED))
+	_name_input = LineEdit.new()
+	_name_input.custom_minimum_size = Vector2(140, 32)
+	_name_input.max_length = 20
+	_name_input.text = g.mp_session.local_name if g and g.mp_session else "Navigator"
+	_style_input(_name_input)
+	_name_input.text_submitted.connect(func(t): if g and g.mp_session: g.mp_session.set_player_name(t))
+	_name_input.focus_exited.connect(func(): if g and g.mp_session: g.mp_session.set_player_name(_name_input.text))
+	header.add_child(_name_input)
 	var close_btn := Button.new()
 	close_btn.text = "Close (Esc)"
 	_style_button(close_btn)
 	close_btn.pressed.connect(close_lobby)
 	header.add_child(close_btn)
+
+	# 3-2-1 Countdown banner (hidden until starting)
+	_countdown_banner = PanelContainer.new()
+	_countdown_banner.add_theme_stylebox_override("panel", _make_box(Color("2a200ce8"), C_HONEY, 2, 6, 8))
+	_countdown_banner.visible = false
+	root.add_child(_countdown_banner)
+	var cd_row := HBoxContainer.new()
+	cd_row.add_theme_constant_override("separation", 10)
+	_countdown_banner.add_child(cd_row)
+	_countdown_label = _make_label("Starting match in 3...", 17, C_HONEY)
+	_countdown_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cd_row.add_child(_countdown_label)
+	var cd_cancel := Button.new()
+	cd_cancel.text = "Cancel"
+	_style_button(cd_cancel, C_RED)
+	cd_cancel.pressed.connect(func(): if g and g.mp_session: g.mp_session.cancel_countdown())
+	cd_row.add_child(cd_cancel)
 
 	# Transport selector tabs
 	var tab_row := HBoxContainer.new()
@@ -276,7 +306,7 @@ func _build_enet_page(parent: Control) -> void:
 	box.add_child(hrow)
 	hrow.add_child(_make_label("UDP Port:", 14, C_MUTED))
 	_enet_host_port = LineEdit.new()
-	_enet_host_port.text = str(MpEnet.DEFAULT_PORT)
+	_enet_host_port.text = str(g.mp_session.last_port if g and g.mp_session else MpEnet.DEFAULT_PORT)
 	_enet_host_port.custom_minimum_size = Vector2(90, 32)
 	_style_input(_enet_host_port)
 	hrow.add_child(_enet_host_port)
@@ -296,13 +326,13 @@ func _build_enet_page(parent: Control) -> void:
 	jrow.add_theme_constant_override("separation", 8)
 	box.add_child(jrow)
 	_enet_join_ip = LineEdit.new()
-	_enet_join_ip.text = "127.0.0.1"
+	_enet_join_ip.text = g.mp_session.last_ip if g and g.mp_session else "127.0.0.1"
 	_enet_join_ip.placeholder_text = "Host IP (e.g. 192.168.1.10)"
 	_enet_join_ip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_input(_enet_join_ip)
 	jrow.add_child(_enet_join_ip)
 	_enet_join_port = LineEdit.new()
-	_enet_join_port.text = str(MpEnet.DEFAULT_PORT)
+	_enet_join_port.text = str(g.mp_session.last_port if g and g.mp_session else MpEnet.DEFAULT_PORT)
 	_enet_join_port.custom_minimum_size = Vector2(80, 32)
 	_style_input(_enet_join_port)
 	jrow.add_child(_enet_join_port)
@@ -329,7 +359,7 @@ func _build_room_page(parent: Control) -> void:
 	box.add_child(_make_label("Online Room (Signaling / Relay)", 16, C_HONEY))
 	box.add_child(_make_label("Server URL (ws:// or wss://):", 13, C_MUTED))
 	_room_url = LineEdit.new()
-	_room_url.text = MpWebRtc.DEFAULT_SIGNALING_URL
+	_room_url.text = g.mp_session.last_signaling_url if g and g.mp_session else MpWebRtc.DEFAULT_SIGNALING_URL
 	_style_input(_room_url)
 	box.add_child(_room_url)
 
@@ -722,8 +752,10 @@ func _refresh_lobby() -> void:
 	_swap_btn.disabled = !host
 
 	var me_team: int = s.get_local_team()
-	var host_str := "You (Host)" if host else ("Host" if connected else "Waiting...")
-	var guest_str := ("Opponent" if connected else "Waiting for opponent...") if host else "You (Guest)"
+	var my_nick: String = s.local_name if s.local_name != "" else "You"
+	var peer_nick: String = s.remote_name if s.remote_name != "" else "Opponent"
+	var host_str := "%s (Host)" % (my_nick if host else (peer_nick if connected else "Waiting..."))
+	var guest_str := ("%s (Guest)" % peer_nick if connected else "Waiting for opponent...") if host else ("%s (Guest)" % my_nick)
 	var host_rdy := (" [READY]" if (s.local_ready if host else s.remote_ready) else "")
 	var guest_rdy := (" [READY]" if (s.remote_ready if host else s.local_ready) else "")
 
@@ -735,10 +767,15 @@ func _refresh_lobby() -> void:
 	_blue_label.text = "Blue Tribe (Team 0):  " + blue_who
 	_red_label.text = "Red Tribe (Team 1):   " + red_who
 
+	_countdown_banner.visible = s.countdown_left > 0
+	if s.countdown_left > 0:
+		_countdown_label.text = "Starting match in %d..." % s.countdown_left
+
 	_ready_btn.disabled = !connected
 	_ready_btn.text = "Unready" if s.local_ready else ("Ready (%s)" % ("Blue" if me_team == 0 else "Red"))
 	_start_btn.visible = host
 	_start_btn.disabled = !s.can_start_match()
+	_start_btn.text = "Starting (%d)..." % s.countdown_left if s.countdown_left > 0 else "Start Match"
 	_disconnect_btn.disabled = s.transport == null
 
 func _process(_dt: float) -> void:

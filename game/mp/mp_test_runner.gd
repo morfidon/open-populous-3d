@@ -120,6 +120,22 @@ func _run_unit_tests() -> bool:
 		push_error("Dynamic delay formula mismatch")
 		return false
 
+	print("[UNIT] Testing MpSession prefs persistence...")
+	var s1 := MpSession.new(null)
+	s1.set_player_name("MorfidonTest")
+	s1.last_ip = "10.0.0.5"
+	s1.last_port = 7788
+	s1.save_prefs()
+	var s2 := MpSession.new(null)
+	if s2.local_name != "MorfidonTest" or s2.last_ip != "10.0.0.5" or s2.last_port != 7788:
+		push_error("MpSession prefs persistence mismatch")
+		return false
+	# Restore clean defaults in user://mp.cfg
+	s2.set_player_name("Navigator")
+	s2.last_ip = "127.0.0.1"
+	s2.last_port = MpEnet.DEFAULT_PORT
+	s2.save_prefs()
+
 	print("[UNIT] Native WebRTC available: ", MpWebRtc.new().has_native_webrtc())
 	print("[UNIT] ALL UNIT TESTS PASSED")
 	return true
@@ -196,7 +212,7 @@ func _process(dt: float) -> bool:
 			_ready_sent = true
 		if s.can_start_match() and !_started_sent:
 			_started_sent = true
-			s.host_start_match()
+			s.host_start_match(true)
 		return false
 
 	# Step 3: Issue deterministic gameplay commands from BOTH teams during live match!

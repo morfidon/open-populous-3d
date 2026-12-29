@@ -11,6 +11,7 @@ const MpLockstep = preload("res://mp/mp_lockstep.gd")
 const MpCommands = preload("res://mp/mp_commands.gd")
 
 const RESYNC_CHUNK_SIZE: int = 16384
+const CONFIG_PATH: String = "user://mp.cfg"
 
 signal lobby_updated()
 signal status_updated(state: String, detail: String)
@@ -19,6 +20,7 @@ signal match_ended(reason: String)
 signal manual_token_updated(token: String)
 signal chat_received(team: int, sender: String, text: String)
 signal resync_state_changed(active: bool, detail: String)
+signal countdown_updated(seconds_left: int)
 
 var g # main.gd reference
 var transport = null
@@ -38,6 +40,13 @@ var local_ready: bool = false
 var remote_ready: bool = false
 var local_name: String = "Navigator"
 var remote_name: String = ""
+var last_ip: String = "127.0.0.1"
+var last_port: int = MpEnet.DEFAULT_PORT
+var last_signaling_url: String = MpWebRtc.DEFAULT_SIGNALING_URL
+
+# 3-2-1 Start Countdown
+var countdown_left: int = 0
+var _countdown_next_ms: int = 0
 
 # Chat log: Array of {team:int, sender:String, text:String, ts:int}
 var chat_history: Array = []
@@ -65,7 +74,51 @@ var _rx_resync_got: int = 0
 func _init(game) -> void:
 	g = game
 	match_seed = int(Time.get_ticks_usec() % 899999) + 100000
+	load_prefs()
 	lockstep.desync_detected.connect(_on_desync_detected)
+
+func load_prefs() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG_PATH) != OK:
+		return
+	local_name = str(cfg.get_value("mp", "name", "Navigator")).strip_edges().substr(0, 20)
+	if local_name == "":
+		local_name = "Navigator"
+	last_ip = str(cfg.get_value("mp", "ip", "127.0.0.1")).strip_edges()
+	last_port = clampi(int(cfg.get_value("mp", "port", MpEnet.DEFAULT_PORT)), 1024, 65535)
+	last_signaling_url = str(cfg.get_value("mp", "signaling_url", MpWebRtc.DEFAULT_SIGNALING_URL)).strip_edges()
+	var m := str(cfg.get_value("mp", "mode", "twin"))
+	if m in ["twin", "long"]:
+		mode = m
+	auto_delay = bool(cfg.get_value("mp", "auto_delay", true))
+	input_delay = clampi(int(cfg.get_value("mp", "input_delay", MpLockstep.DEFAULT_INPUT_DELAY)), 2, 12)
+
+func save_prefs() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("mp", "name", local_name)
+	cfg.set_value("mp", "ip", last_ip)
+	cfg.set_value("mp", "port", last_port)
+	cfg.set_value("mp", "signaling_url", last_signaling_url)
+	cfg.set_value("mp", "mode", mode)
+	cfg.set_value("mp", "auto_delay", auto_delay)
+	cfg.set_value("mp", "input_delay", input_delay)
+	cfg.save(CONFIG_PATH)
+
+func set_player_name(raw: String) -> void:
+	var clean := raw.strip_edges().substr(0, 20)
+	if clean == "":
+		clean = "Navigator"
+	if clean == local_name:
+		return
+	local_name = clean
+	save_prefs()
+	if is_connected_peer():
+		_send_packet({"m": "name", "n": local_name}, true)
+	lobby_updated.emit()
+
+func _sfx(clip: String, vol: float = .45) -> void:
+	if g and g.get("mixbus") and DisplayServer.get_name() != "headless":
+		g.mixbus.fx(clip, vol)
 
 func is_active() -> bool:
 	return session_state == "playing"
@@ -103,24 +156,35 @@ func _attach_transport(t) -> void:
 	lobby_updated.emit()
 
 func host_enet(port: int = MpEnet.DEFAULT_PORT) -> Error:
+	last_port = clampi(port, 1024, 65535)
+	save_prefs()
 	var t := MpEnet.new()
 	_attach_transport(t)
-	return t.host(port)
+	return t.host(last_port)
 
 func join_enet(address: String = "127.0.0.1", port: int = MpEnet.DEFAULT_PORT) -> Error:
+	last_ip = address.strip_edges() if address.strip_edges() != "" else "127.0.0.1"
+	last_port = clampi(port, 1024, 65535)
+	save_prefs()
 	var t := MpEnet.new()
 	_attach_transport(t)
-	return t.join(address, port)
+	return t.join(last_ip, last_port)
 
 func host_online_room(url: String, code: String = "") -> Error:
+	if url.strip_edges() != "":
+		last_signaling_url = url.strip_edges()
+		save_prefs()
 	var t := MpWebRtc.new()
 	_attach_transport(t)
-	return t.host_room(url, code)
+	return t.host_room(last_signaling_url, code)
 
 func join_online_room(url: String, code: String) -> Error:
+	if url.strip_edges() != "":
+		last_signaling_url = url.strip_edges()
+		save_prefs()
 	var t := MpWebRtc.new()
 	_attach_transport(t)
-	return t.join_room(url, code)
+	return t.join_room(last_signaling_url, code)
 
 func host_manual_p2p() -> Error:
 	var t := MpWebRtc.new()
@@ -151,6 +215,7 @@ func disconnect_session() -> void:
 	_smooth_ping = 0.0
 	_synced_paused = false
 	resyncing = false
+	countdown_left = 0
 	if g:
 		g.mp_active = false
 		g.local_team = 0
@@ -163,6 +228,7 @@ func set_mode(new_mode: String) -> void:
 	if !is_host() or new_mode not in ["twin", "long"]:
 		return
 	mode = new_mode
+	save_prefs()
 	_send_lobby_state()
 	lobby_updated.emit()
 
@@ -191,6 +257,7 @@ func set_input_delay(delay: int) -> void:
 	if !is_host():
 		return
 	input_delay = clampi(delay, 2, 12)
+	save_prefs()
 	_send_lobby_state()
 	lobby_updated.emit()
 
@@ -198,6 +265,7 @@ func set_auto_delay(enabled: bool) -> void:
 	if !is_host():
 		return
 	auto_delay = enabled
+	save_prefs()
 	_send_lobby_state()
 	lobby_updated.emit()
 
@@ -205,15 +273,40 @@ func toggle_ready() -> void:
 	if !is_connected_peer():
 		return
 	local_ready = !local_ready
+	if !local_ready and countdown_left > 0:
+		cancel_countdown()
+	_sfx("click", .45)
 	_send_packet({"m": "ready", "r": local_ready, "n": local_name}, true)
 	lobby_updated.emit()
 
 func can_start_match() -> bool:
-	return is_host() and is_connected_peer() and local_ready and remote_ready and session_state == "lobby"
+	return is_host() and is_connected_peer() and local_ready and remote_ready and session_state == "lobby" and countdown_left == 0
 
-func host_start_match() -> bool:
+func cancel_countdown() -> void:
+	if countdown_left <= 0:
+		return
+	countdown_left = 0
+	_send_packet({"m": "cd_cancel"}, true)
+	countdown_updated.emit(0)
+	lobby_updated.emit()
+
+func host_start_match(immediate: bool = false) -> bool:
 	if !can_start_match():
 		return false
+	if !immediate:
+		countdown_left = 3
+		_countdown_next_ms = Time.get_ticks_msec() + 1000
+		_sfx("click", .55)
+		_send_packet({"m": "cd", "s": 3}, true)
+		countdown_updated.emit(3)
+		lobby_updated.emit()
+		return true
+	return _host_commit_start()
+
+func _host_commit_start() -> bool:
+	if !is_host() or !is_connected_peer() or session_state != "lobby":
+		return false
+	countdown_left = 0
 	var pkt := {
 		"m": "start",
 		"mode": mode,
@@ -223,6 +316,7 @@ func host_start_match() -> bool:
 		"auto_delay": auto_delay
 	}
 	_send_packet(pkt, true)
+	_sfx("capture", .48)
 	_launch_match(mode, match_seed, host_team, input_delay, auto_delay)
 	return true
 
@@ -235,6 +329,7 @@ func _launch_match(m: String, s: int, h_team: int, delay: int, auto_d: bool = tr
 	session_state = "playing"
 	_synced_paused = false
 	resyncing = false
+	countdown_left = 0
 	_last_hash_sent = -1
 	var my_team := get_local_team()
 	lockstep.reset(my_team, input_delay, 0)
@@ -250,7 +345,7 @@ func send_chat(raw_text: String) -> void:
 	if txt == "":
 		return
 	var my_team := get_local_team()
-	var who := "Blue" if my_team == 0 else "Red"
+	var who := local_name if local_name != "" else ("Blue" if my_team == 0 else "Red")
 	_record_chat(my_team, who, txt)
 	if is_connected_peer():
 		_send_packet({"m": "chat", "s": my_team, "n": who, "txt": txt}, true)
@@ -276,6 +371,7 @@ func _enter_rematch_lobby() -> void:
 	remote_ready = false
 	_synced_paused = false
 	resyncing = false
+	countdown_left = 0
 	if g:
 		g.mp_active = false
 		if g.state != "menu":
@@ -410,6 +506,16 @@ func poll() -> void:
 	transport.poll()
 	if transport.is_connected_peer():
 		var now := Time.get_ticks_msec()
+		if is_host() and session_state == "lobby" and countdown_left > 0 and now >= _countdown_next_ms:
+			countdown_left -= 1
+			if countdown_left > 0:
+				_countdown_next_ms = now + 1000
+				_sfx("click", .55)
+				_send_packet({"m": "cd", "s": countdown_left}, true)
+				countdown_updated.emit(countdown_left)
+				lobby_updated.emit()
+			else:
+				_host_commit_start()
 		if now - _last_ping_ms >= 1000:
 			_last_ping_ms = now
 			_send_packet({"m": "ping", "ts": now}, false)
@@ -490,6 +596,8 @@ func _send_lobby_state() -> void:
 func _on_peer_connected(_peer_id: int) -> void:
 	local_ready = false
 	remote_ready = false
+	countdown_left = 0
+	_sfx("ready", .45)
 	if is_host():
 		_send_lobby_state()
 	else:
@@ -530,6 +638,19 @@ func _on_packet_received(_peer_id: int, data: PackedByteArray) -> void:
 			if is_host():
 				_send_lobby_state()
 			lobby_updated.emit()
+		"name":
+			remote_name = str(msg.get("n", remote_name)).strip_edges().substr(0, 20)
+			lobby_updated.emit()
+		"cd":
+			countdown_left = maxi(0, int(msg.get("s", 0)))
+			if countdown_left > 0:
+				_sfx("click", .55)
+			countdown_updated.emit(countdown_left)
+			lobby_updated.emit()
+		"cd_cancel":
+			countdown_left = 0
+			countdown_updated.emit(0)
+			lobby_updated.emit()
 		"lobby":
 			if !is_host():
 				mode = str(msg.get("mode", "twin"))
@@ -544,9 +665,14 @@ func _on_packet_received(_peer_id: int, data: PackedByteArray) -> void:
 			remote_ready = bool(msg.get("r", false))
 			if msg.has("n"):
 				remote_name = str(msg.get("n", remote_name))
+			if !remote_ready and countdown_left > 0:
+				cancel_countdown()
+			_sfx("click", .42)
 			lobby_updated.emit()
 		"start":
 			if !is_host() and session_state == "lobby":
+				countdown_left = 0
+				_sfx("capture", .48)
 				_launch_match(
 					str(msg.get("mode", "twin")),
 					int(msg.get("seed", 562)),
@@ -555,6 +681,7 @@ func _on_packet_received(_peer_id: int, data: PackedByteArray) -> void:
 					bool(msg.get("auto_delay", true))
 				)
 		"chat":
+			_sfx("clickb", .38)
 			_record_chat(int(msg.get("s", get_remote_team())), str(msg.get("n", "Opponent")), str(msg.get("txt", "")))
 		"rematch":
 			_enter_rematch_lobby()
