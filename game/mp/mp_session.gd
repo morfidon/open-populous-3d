@@ -64,6 +64,7 @@ var _last_hash_sent: int = -1
 var _synced_paused: bool = false
 var opponent_disconnected: bool = false
 var reconnect_count: int = 0
+var _pending_rejoin_ready: bool = false
 
 # Snapshot resync state
 var resyncing: bool = false
@@ -85,6 +86,18 @@ func _init(game) -> void:
 	match_seed = int(Time.get_ticks_usec() % 899999) + 100000
 	load_prefs()
 	lockstep.desync_detected.connect(_on_desync_detected)
+	_init_world_ready_hook()
+
+func _init_world_ready_hook() -> void:
+	if g and g.has_signal("world_ready") and !g.world_ready.is_connected(_on_world_ready):
+		g.world_ready.connect(_on_world_ready)
+
+func _on_world_ready() -> void:
+	if _pending_rejoin_ready and !is_host() and session_state == "playing":
+		_pending_rejoin_ready = false
+		resyncing = true
+		_resync_started_ms = Time.get_ticks_msec()
+		_send_packet({"m": "rejoin_ready"}, true)
 
 func load_prefs() -> void:
 	var cfg := ConfigFile.new()
@@ -225,6 +238,7 @@ func disconnect_session() -> void:
 	_smooth_ping = 0.0
 	_synced_paused = false
 	opponent_disconnected = false
+	_pending_rejoin_ready = false
 	resyncing = false
 	countdown_left = 0
 	if g:
@@ -350,16 +364,18 @@ func _host_commit_start() -> bool:
 	_launch_match(mode, match_seed, host_team, input_delay, auto_delay)
 	return true
 
-func _launch_match(m: String, s: int, h_team: int, delay: int, auto_d: bool = true) -> void:
+func _launch_match(m: String, s: int, h_team: int, delay: int, auto_d: bool = true, is_rejoin: bool = false, initial_paused: bool = false) -> void:
 	mode = m
 	match_seed = s
 	host_team = h_team
 	input_delay = clampi(delay, 2, 12)
 	auto_delay = auto_d
 	session_state = "playing"
-	_synced_paused = false
+	_synced_paused = initial_paused
 	opponent_disconnected = false
-	resyncing = false
+	_pending_rejoin_ready = is_rejoin
+	resyncing = is_rejoin
+	_resync_started_ms = Time.get_ticks_msec() if is_rejoin else 0
 	countdown_left = 0
 	_last_hash_sent = -1
 	var my_team := get_local_team()
@@ -402,6 +418,7 @@ func _enter_rematch_lobby() -> void:
 	remote_ready = false
 	_synced_paused = false
 	opponent_disconnected = false
+	_pending_rejoin_ready = false
 	resyncing = false
 	countdown_left = 0
 	if g:
@@ -440,6 +457,7 @@ func host_trigger_resync(is_retry: bool = false) -> bool:
 	var snap: Dictionary = g.archive.world_io.capture()
 	var mp_state := {
 		"tick": g.tick_count,
+		"paused": _synced_paused,
 		"team_mana": g.team_mana.duplicate(),
 		"team_hp": g.team_hp.duplicate(),
 		"team_respawn": g.team_respawn.duplicate(),
@@ -589,6 +607,7 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 
 	var restored_tick: int = int(mp.tick)
 	g.tick_count = restored_tick
+	_synced_paused = bool(mp.get("paused", false))
 	lockstep.reset(my_team, input_delay, restored_tick, true)
 	_last_hash_sent = restored_tick
 	resyncing = false
@@ -608,6 +627,9 @@ func poll() -> void:
 	if transport == null:
 		return
 	transport.poll()
+	# transport may have been closed & cleared during packet handling (e.g. protocol mismatch).
+	if transport == null:
+		return
 	var now := Time.get_ticks_msec()
 	if resyncing and _resync_started_ms > 0 and now - _resync_started_ms >= RESYNC_TIMEOUT_MS:
 		if is_host() and _resync_retries < MAX_RESYNC_RETRIES and is_connected_peer():
@@ -751,11 +773,15 @@ func _on_desync_detected(tick: int, local_h: int, remote_h: int, subsystems: Arr
 
 func _check_protocol(msg: Dictionary) -> bool:
 	var v: int = int(msg.get("v", -1))
-	if v > 0 and v != PROTOCOL_VERSION:
-		status_kind = "error"
-		status_text = "Protocol version mismatch (local v%d vs peer v%d)." % [PROTOCOL_VERSION, v]
-		status_updated.emit(status_kind, status_text)
+	if !msg.has("v") or v != PROTOCOL_VERSION:
+		var err_msg := "Protocol version mismatch (local v%d vs peer %s)." % [
+			PROTOCOL_VERSION, ("v%d" % v) if msg.has("v") else "missing"
+		]
 		disconnect_session()
+		status_kind = "error"
+		status_text = err_msg
+		status_updated.emit(status_kind, status_text)
+		lobby_updated.emit()
 		return false
 	return true
 
@@ -778,7 +804,8 @@ func _on_packet_received(_peer_id: int, data: PackedByteArray) -> void:
 						"seed": match_seed,
 						"host_team": host_team,
 						"delay": input_delay,
-						"auto_delay": auto_delay
+						"auto_delay": auto_delay,
+						"paused": _synced_paused
 					}, true)
 				else:
 					_send_lobby_state()
@@ -834,16 +861,18 @@ func _on_packet_received(_peer_id: int, data: PackedByteArray) -> void:
 				return
 			if !is_host():
 				reconnect_count += 1
+				_init_world_ready_hook()
 				_launch_match(
 					str(msg.get("mode", "twin")),
 					int(msg.get("seed", 562)),
 					int(msg.get("host_team", 0)),
 					int(msg.get("delay", MpLockstep.DEFAULT_INPUT_DELAY)),
-					bool(msg.get("auto_delay", true))
+					bool(msg.get("auto_delay", true)),
+					true,
+					bool(msg.get("paused", false))
 				)
-				resyncing = true
-				_resync_started_ms = Time.get_ticks_msec()
-				_send_packet({"m": "rejoin_ready"}, true)
+				if g == null or !g.has_signal("world_ready"):
+					_on_world_ready()
 		"rejoin_ready":
 			if is_host() and session_state == "playing":
 				opponent_disconnected = false

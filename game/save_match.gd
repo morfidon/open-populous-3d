@@ -149,10 +149,11 @@ func capture():
 	var crew=actors(g.units)
 	if aside>=0:WorkerThreadPool.wait_for_task_completion(aside)
 	if !rows.has("woods"):rows=map_rows(g.world,g.climate)
+	var base_lodges:Array=g.team_lodges[0] if g.get("team_lodges") else g.lodges
 	var data={"seed":g.map_seed,"long":g.expedition,"main":keys(g,MAIN),
 		"rng":g.unit_rng.state if g.get("unit_rng") else 0,"tick":g.get("tick_count"),"terrain":image_bytes(g.world,rows),"climate":climate(g.climate,rows),
 		"units":crew,"chosen":id_list(g.chosen),"groups":{},"flights":records(g.flights),
-		"gates":records(g.gates),"lab":records(g.lab_sites),"lodges":records(g.team_lodges[0] if g.get("team_lodges") else g.lodges),
+		"gates":records(g.gates),"lab":records(g.lab_sites),"lodges":records(base_lodges),
 		"oracle":keys(g.basin,ORACLE),"troops":actors(g.basin.troops,true),
 		"oracle_rng":g.basin.rng.state,
 		"rites":g.rites.snapshot(),"bodies":{},"outposts":{},"campaign":{}}
@@ -161,8 +162,8 @@ func capture():
 	var originals={}
 	for d in g.dwellings:
 		if is_instance_valid(d.node):originals[d.node]=true
-	for i in g.lodges.size():
-		var node=g.lodges[i].node
+	for i in base_lodges.size():
+		var node=base_lodges[i].node
 		data.lodges[i].original=g.expedition or (is_instance_valid(node) and originals.has(node))
 	for key in g.groups:data.groups[key]=id_list(g.groups[key])
 	Chapter.capture(g,data)

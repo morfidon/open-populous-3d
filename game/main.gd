@@ -16,6 +16,7 @@ const FIRE=Color("#ff5947")
 const A=preload("res://catalogue.gd")
 const MpSession=preload("res://mp/mp_session.gd")
 const MpCommands=preload("res://mp/mp_commands.gd")
+signal world_ready()
 var mp_session
 var mp_lobby
 var mp_active:bool=false
@@ -1057,6 +1058,7 @@ func mp_start_match(is_long:bool,seed_val:int,my_team:int)->void:
 		distance=26.
 		camera_step(.1)
 		inform(("Blue Tribe" if local_team==0 else "Red Tribe")+"   /   Multiplayer match started!",5.)
+	world_ready.emit()
 
 func mp_toggle_pause_synced(side:int)->void:
 	if !mp_active or !mp_session:return

@@ -10,10 +10,13 @@ extends SceneTree
 #   --scenario=pause           Pause by Host -> hold 0.6s -> Resume by Guest -> verify
 #   --scenario=patrol          Verify equal PvP stats, SP blocks, Red patrol, 2-way chat
 #   --scenario=asym_resync     Blue builds 3rd lodge (3 vs 2) -> Resync -> verify 3 vs 2 on both
+#   --scenario=red_host_resync Host is Red (2 vs 3 lodges) -> Resync -> verify 2 vs 3 on both
 #   --scenario=full_rematch    Match #1 -> Rematch -> Swap Sides -> 3-2-1 Countdown -> Match #2
 #   --scenario=reconnect       Guest drops at tick 60 -> Reconnects -> Snapshot Resync -> tick 160
+#   --scenario=reconnect_paused Host pauses -> Guest drops -> Reconnects -> Both still paused -> Resume
 #   --scenario=stress          Full combat, upwell, pour, rally, train, bloom, shove
 
+const MpTransport = preload("res://mp/mp_transport.gd")
 const MpEnet = preload("res://mp/mp_enet.gd")
 const MpWebRtc = preload("res://mp/mp_webrtc.gd")
 const MpLockstep = preload("res://mp/mp_lockstep.gd")
@@ -50,6 +53,42 @@ class MockInstall:
 	extends RefCounted
 	func find_game(_s): return ["test", "test"]
 	func check(_a, _b): return "test"
+
+class MockPacketTransport:
+	extends MpTransport
+	var queued_packets: Array = []
+	var sent_packets: Array = []
+	var _mock_host: bool = true
+	func _init(as_host: bool = true) -> void:
+		_mock_host = as_host
+		_connected = true
+	func is_host() -> bool:
+		return _mock_host
+	func is_connected_peer() -> bool:
+		return _connected
+	func send_reliable(data: PackedByteArray, _channel: int = 0) -> Error:
+		sent_packets.append(bytes_to_var(data))
+		return OK
+	func send_unreliable(data: PackedByteArray, _channel: int = 0) -> Error:
+		sent_packets.append(bytes_to_var(data))
+		return OK
+	func poll() -> void:
+		while !queued_packets.is_empty():
+			var pkt: PackedByteArray = queued_packets.pop_front()
+			packet_received.emit(1, pkt)
+	func close() -> void:
+		_connected = false
+
+class MockAsyncWorld:
+	extends RefCounted
+	signal world_ready()
+	var mp_active: bool = false
+	var tick_count: int = 0
+	var local_team: int = 1
+	func mp_start_match(_is_long: bool, _seed: int, _team: int) -> void:
+		pass
+	func inform(_txt: String, _dur: float = 3.0) -> void:
+		pass
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -130,6 +169,46 @@ func _run_unit_tests() -> bool:
 	s2.last_port = MpEnet.DEFAULT_PORT
 	s2.save_prefs()
 
+	print("[UNIT] Testing MpSession protocol version mismatch & missing version during poll()...")
+	for bad_pkt in [{"m": "hello", "v": 999, "name": "BadPeer"}, {"m": "hello", "name": "NoVerPeer"}]:
+		var sp := MpSession.new(null)
+		var mt := MockPacketTransport.new(true)
+		sp._attach_transport(mt)
+		mt.queued_packets.append(var_to_bytes(bad_pkt))
+		sp.poll() # Must NOT crash on Nil transport after disconnect_session()!
+		if sp.transport != null:
+			push_error("Transport was not cleared on protocol mismatch: " + str(bad_pkt))
+			return false
+		if sp.status_kind != "error" or !sp.status_text.begins_with("Protocol version mismatch"):
+			push_error("Expected preserved protocol mismatch error, got: %s / %s" % [sp.status_kind, sp.status_text])
+			return false
+
+	print("[UNIT] Testing MpSession async world_ready gating for rejoin_ready...")
+	var mw := MockAsyncWorld.new()
+	var sr := MpSession.new(mw)
+	var mr := MockPacketTransport.new(false)
+	sr._attach_transport(mr)
+	mr.queued_packets.append(var_to_bytes({
+		"m": "rejoin", "v": MpSession.PROTOCOL_VERSION,
+		"mode": "twin", "seed": 562, "host_team": 0, "delay": 4, "auto_delay": true, "paused": true
+	}))
+	sr.poll()
+	if !sr._synced_paused:
+		push_error("Rejoin did not preserve paused=true state")
+		return false
+	for sent in mr.sent_packets:
+		if sent is Dictionary and sent.get("m", "") == "rejoin_ready":
+			push_error("rejoin_ready was sent prematurely before world_ready!")
+			return false
+	mw.world_ready.emit()
+	var saw_ready := false
+	for sent in mr.sent_packets:
+		if sent is Dictionary and sent.get("m", "") == "rejoin_ready":
+			saw_ready = true
+	if !saw_ready:
+		push_error("rejoin_ready was NOT sent after world_ready emitted!")
+		return false
+
 	print("[UNIT] ALL UNIT TESTS PASSED")
 	return true
 
@@ -174,11 +253,14 @@ func _process(dt: float) -> bool:
 			return true
 		return false
 
-	# Reconnect scenario: Guest reconnects 1.0s after dropping
-	if _scenario == "reconnect" and _reconnect_dropped and _role.ends_with("guest"):
+	# Reconnect scenarios: Guest reconnects 1.0s after dropping (works for both ENet and Online Room!)
+	if (_scenario == "reconnect" or _scenario == "reconnect_paused") and _reconnect_dropped and _role.ends_with("guest"):
 		if _elapsed_wall - _reconnect_wall >= 1.0:
 			_reconnect_dropped = false
-			s.join_enet("127.0.0.1", _port)
+			if _role == "enet-guest":
+				s.join_enet("127.0.0.1", _port)
+			elif _role == "room-guest":
+				s.join_online_room(_url, _room)
 		return false
 
 	# Step 1: Connect transport
@@ -208,6 +290,8 @@ func _process(dt: float) -> bool:
 				s.set_mode(_mode)
 				s.set_seed(562)
 				s.set_input_delay(4)
+				if _scenario == "red_host_resync":
+					s.swap_teams()
 			s.toggle_ready()
 			_ready_sent = true
 		if s.can_start_match() and !_started_sent:
@@ -302,6 +386,75 @@ func _process(dt: float) -> bool:
 				if _main.team_lodges[0].size() != 3 or _main.team_lodges[1].size() != 2:
 					return _fail("Lodge counts corrupted after resync: blue=%d red=%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
 				return _finish_pass(s, "ASYM_RESYNC_OK lodges=%d:%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+
+		# Scenario: RED HOST RESYNC (Host plays Red, Red builds 3rd lodge -> Blue=2 vs Red=3 -> Resync)
+		elif _scenario == "red_host_resync":
+			if tk >= 10 and !_sent_cmds.has("build_red_lodge"):
+				_sent_cmds["build_red_lodge"] = true
+				if me == 1:
+					if !s.is_host():
+						return _fail("Expected Host to be Red (team 1)")
+					var red_home: Vector2 = _main.get_home(1)
+					var built := false
+					var reasons := {}
+					for ix in range(-20, 21):
+						if built: break
+						for iy in range(-20, 21):
+							var cand: Vector2 = red_home + Vector2(ix * 0.5, iy * 0.5)
+							if cand.distance_to(red_home) > 10.5: continue
+							var r: String = _main.reason(cand, "lodge", 1)
+							if r == "":
+								s.submit_command({"t": "cast", "id": "lodge", "p": cand})
+								built = true
+								break
+							reasons[r] = reasons.get(r, 0) + 1
+					if !built:
+						return _fail("Could not find valid Red lodge site near %s: %s" % [str(red_home), str(reasons)])
+			if tk >= 45 and !_sent_cmds.has("resync"):
+				_sent_cmds["resync"] = true
+				if s.is_host():
+					if _main.team_lodges[0].size() != 2 or _main.team_lodges[1].size() != 3:
+						return _fail("Expected 2 vs 3 lodges before resync, got %d vs %d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+					s.host_trigger_resync()
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if s.resync_count < 1:
+					return _fail("Red-host resync did not complete")
+				if _main.team_lodges[0].size() != 2 or _main.team_lodges[1].size() != 3:
+					return _fail("Lodge counts corrupted after red-host resync: blue=%d red=%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+				return _finish_pass(s, "RED_HOST_RESYNC_OK lodges=%d:%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+
+		# Scenario: RECONNECT WHILE PAUSED (Host pauses -> Guest drops -> Reconnects -> Both still paused -> Guest resumes)
+		elif _scenario == "reconnect_paused":
+			if s.is_host() and tk >= 40 and !_sent_cmds.has("pause"):
+				_sent_cmds["pause"] = true
+				s.request_toggle_pause()
+			if s._synced_paused and !_sent_cmds.has("pause_seen"):
+				_sent_cmds["pause_seen"] = true
+				_pause_wall_start = _elapsed_wall
+			if _sent_cmds.has("pause_seen") and !_sent_cmds.has("drop") and _elapsed_wall - _pause_wall_start >= 0.4:
+				_sent_cmds["drop"] = true
+				if !s._synced_paused:
+					return _fail("Pause did not activate before disconnect")
+				if !s.is_host():
+					_reconnect_dropped = true
+					_reconnect_wall = _elapsed_wall
+					s.transport.close()
+					return false
+			if s.reconnect_count >= 1 and s.resync_count >= 1 and !_sent_cmds.has("verified_paused"):
+				_sent_cmds["verified_paused"] = true
+				if !s._synced_paused:
+					return _fail("Pause state LOST after reconnect+resync on %s!" % _role)
+				_pause_wall_start = _elapsed_wall
+			if _sent_cmds.has("verified_paused") and !_resume_sent and _elapsed_wall - _pause_wall_start >= 0.4:
+				if !s._synced_paused:
+					return _fail("Pause state drifted during post-resync hold on %s!" % _role)
+				_resume_sent = true
+				if !s.is_host():
+					s.request_toggle_pause()
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if !_sent_cmds.has("verified_paused") or !_resume_sent or s._synced_paused:
+					return _fail("Reconnect-while-paused did not complete cleanly")
+				return _finish_pass(s, "RECONNECT_PAUSED_OK reconn=%d resync=%d" % [s.reconnect_count, s.resync_count])
 
 		# Scenario: FULL REMATCH (Match #1 -> Rematch -> Swap Sides -> 3-2-1 Countdown -> Match #2)
 		elif _scenario == "full_rematch":

@@ -68,11 +68,12 @@ func poll() -> void:
 	if st != _last_status:
 		_last_status = st
 		if st == MultiplayerPeer.CONNECTION_DISCONNECTED and !_host:
-			if _connected:
-				_connected = false
-				_remote_peer_id = 0
+			var was_conn := _connected
+			close()
+			if was_conn:
 				peer_disconnected.emit(1)
 			status_changed.emit("disconnected", "Connection closed or timed out.")
+			return
 	while enet != null and enet.get_available_packet_count() > 0:
 		var sender := enet.get_packet_peer()
 		var pkt := enet.get_packet()

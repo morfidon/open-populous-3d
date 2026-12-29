@@ -389,14 +389,15 @@ func place(p,duration,instant):
 	if plans.is_empty() and !instant:
 		g.reject("Choose a site the carpenters can reach on foot.")
 		return false
-	var node=g.building("house",p,1.045,0,angle(p))
+	var node=g.building("house",p,1.045,side,angle(p))
 	var l={"p":p,"node":node,"time":float(duration)}
 	rows().append(l)
 	w.revision+=1
 	begin(l,plans,instant)
 	previous=Vector2.INF
-	g.mixbus.fx("click",.33)
-	g.inform("Lodge   /   Quick build, with carpenters or without" if instant else "Carpenters on the way.   /   36 seconds of work.")
+	if !g.mp_active or side==g.local_team:
+		g.mixbus.fx("click",.33)
+		g.inform("Lodge   /   Quick build, with carpenters or without" if instant else "Carpenters on the way.   /   36 seconds of work.")
 	return true
 
 func enter(h,mode):
