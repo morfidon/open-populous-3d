@@ -1666,7 +1666,7 @@ func _resolve_spell(id,p,origin,side=0):
 			bloom(p,side)
 			if side==local_team:inform("Bloom   /   Healing wave",1.7)
 		"firestorm":
-			climate.firestorm(p)
+			climate.firestorm(p,side)
 			if side==local_team:
 				mixbus.hero("meteor",p,.81)
 				inform("Firestorm   /   Falling embers",2.)
@@ -1674,7 +1674,7 @@ func _resolve_spell(id,p,origin,side=0):
 			var tear=world.fracture(p,(p-origin).angle())
 			world.fault_glow=.0 if fx.hushed else 1.
 			fx.kit.cast(id,p,tear)
-			climate.quake(p)
+			climate.quake(p,origin,side)
 			shake.hit("quake",p,1.,p-origin)
 			if side==local_team:
 				mixbus.hero("quake",p,.79)

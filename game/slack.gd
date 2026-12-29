@@ -242,7 +242,7 @@ func _press():
 		if best:
 			var stop=1.4 if u.role=="guardian" else 4.6
 			if sqrt(d)>stop:g.order(u,best.p+best.p.direction_to(u.p)*stop*.8)
-	_rival()
+	if !g.mp_active:_rival()
 
 func _rival():
 	var ai=g.tide.rival

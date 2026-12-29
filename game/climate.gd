@@ -947,12 +947,13 @@ func impact(p,h,side=0):
 	for t in towers:
 		if t.red==(side==0) and t.p.distance_to(p)<1.81:t.timer=5.;t.clock=14.
 	g.bodies.blast(p,1.26,27.,Vector2.ZERO,side,false,true,null,"meteor")
-func quake(p):
-	var axis=Vector2.from_angle((p-g.leader.p).angle()+PI*.5)
+func quake(p,origin=null,side=0):
+	var from_p:Vector2=origin if origin is Vector2 else (g.get_leader(side).p if g.get_leader(side) else g.get_home(side))
+	var axis=Vector2.from_angle((p-from_p).angle()+PI*.5)
 	var shaken={}
 	for j in range(-4,5):
 		var q=p+axis*j
-		g.bodies.blast(q,1.29,78.,axis.orthogonal()*1.35,0,false,true,shaken,"quake")
+		g.bodies.blast(q,1.29,78.,axis.orthogonal()*1.35,side,false,true,shaken,"quake")
 		if w.altitude(q)<.12:continue
 		# Defer the physical crack on the fixed clock so a mid-quake save
 		# carries the remaining shocks, including their ground marks.

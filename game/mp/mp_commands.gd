@@ -116,6 +116,10 @@ static func _exec_send(g, side: int, cmd: Dictionary) -> void:
 		if pen != null:
 			g.worship.cells.command(pen, group)
 			return
+		if g.expedition and g.stage_index < 0:
+			var home = g.worship.cradle.near(p, side)
+			if home != null and g.worship.cradle.command(home, group):
+				return
 	var at_gate := false
 	for gate in g.gates:
 		if !meet and p.distance_to(gate.p) < 2.7:

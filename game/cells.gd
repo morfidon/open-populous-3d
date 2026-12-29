@@ -124,9 +124,10 @@ func near(p,margin=.7):
 func command(row,group):
 	var door=pen(row)
 	var step=Prison.doorstep(w,door)
-	var people=group.filter(func(u):return !u.team and !u.ship and u.role!="echo" and !u.garrison and u.hp>.0 and w.reachable(u.p,step))
+	var side:int=group[0].team if (g.mp_active and !group.is_empty()) else 0
+	var people=group.filter(func(u):return u.team==side and !u.ship and u.role!="echo" and !u.garrison and u.hp>.0 and w.reachable(u.p,step))
 	if people.is_empty():
-		g.reject("No land route to the prison.")
+		if side==(g.local_team if g.mp_active else 0):g.reject("No land route to the prison.")
 		return false
 	for u in people:
 		g.waypoints.cancel(u)

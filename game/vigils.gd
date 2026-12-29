@@ -298,14 +298,15 @@ func refuse(s):
 func command(s,group):
 	var why=refuse(s)
 	if why!="":
-		g.reject(why)
+		if group.is_empty() or group[0].team==(g.local_team if g.mp_active else 0):g.reject(why)
 		return false
-	var people=group.filter(func(u):return !u.team and u.role!="echo" and !u.ship and !u.garrison and !u.reserved_watch and u.hp>.0 and !(g.mission and g.mission.is_guest(u)) and w.reachable(u.p,s.p))
+	var side:int=group[0].team if (g.mp_active and !group.is_empty()) else 0
+	var people=group.filter(func(u):return u.team==side and u.role!="echo" and !u.ship and !u.garrison and !u.reserved_watch and u.hp>.0 and !(g.mission and g.mission.is_guest(u)) and w.reachable(u.p,s.p))
 	if people.is_empty():
-		g.reject("No land route to the %s."%title(s))
+		if side==(g.local_team if g.mp_active else 0):g.reject("No land route to the %s."%title(s))
 		return false
 	if KINDS[s.kind].hero and !people.any(func(u):return u.hero):
-		g.reject("Only your Navigator can kneel at the %s."%title(s))
+		if side==(g.local_team if g.mp_active else 0):g.reject("Only your Navigator can kneel at the %s."%title(s))
 		return false
 	var centre=Vector2.ZERO
 	for u in people:
@@ -317,7 +318,7 @@ func command(s,group):
 	var places=s.need
 	for u in at_stone(s.id):
 		taken.append(u.vow_p)
-		if u.vow_on and !u.team:places-=1
+		if u.vow_on and u.team==side:places-=1
 	var spots=seats(s,s.p+Vector2.from_angle(s.face)*3.,people.size(),taken)
 	var sent=0
 	var kneel=0
