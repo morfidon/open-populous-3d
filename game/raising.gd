@@ -572,7 +572,7 @@ func helpers(c,V):
 	for u in g.units:
 		if u.team!=c.team or u.role!="hand" or u.p.distance_squared_to(c.p)>46.:continue
 		if !g.village.accepts_work(u) or u.task!="" or u.order or u.cargo or u.index<u.route.size() or u.garrison or u.stun>.0:continue
-		if !u.get("after_delivery",{}).is_empty() or !u.auto_work or u in g.chosen:continue
+		if !u.get("after_delivery",{}).is_empty() or !u.auto_work or (!g.mp_active and u in g.chosen):continue
 		near.append(u)
 	near.sort_custom(func(a,b):return a.p.distance_squared_to(c.p)<b.p.distance_squared_to(c.p))
 	var free=[0,1,2,3]

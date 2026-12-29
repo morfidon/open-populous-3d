@@ -30,10 +30,10 @@ func _init(game,owner_ref):
 	w=g.world
 	o=owner_ref
 
-func why():
+func why(side=0):
 	if !g.expedition:return "Slack Water belongs to The Long Tide."
-	if !o.vigils.knows("slack"):return "An old song. A Song House can teach it."
-	if used[0]:return "The sea holds still only once."
+	if !o.vigils.knows("slack",side):return "An old song. A Song House can teach it."
+	if used[side]:return "The sea holds still only once."
 	if on:return "The water is already standing."
 	if g.tide and g.tide.turns<TIDE:return "The sea will not listen before tide %d."%TIDE
 	return ""
@@ -216,7 +216,7 @@ func step(dt):
 			if age>=FALL:
 				on=false
 				var p=s.p
-				g.tide.victory(s.won,p,"Slack Water.   The last duel is won." if !s.won else "Slack Water.   The last duel is lost.")
+				g.tide.victory(s.won,p,"Slack Water.   The last duel is won." if s.won==(g.local_team if g.mp_active else 0) else "Slack Water.   The last duel is lost.")
 
 # Nobody waits at the edge. A fighter with nothing to do walks to the
 # nearest enemy, and nobody leaves the ring.

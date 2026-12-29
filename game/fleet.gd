@@ -752,7 +752,7 @@ func embark(c,u):
 	u.p=c.p
 	var held=g.chosen.has(u)
 	g.chosen.erase(u)
-	if held and g.chosen.is_empty() and !current and c.air and !c.team:select(c,false)
+	if held and g.chosen.is_empty() and !current and c.air and c.team==(g.local_team if g.mp_active else 0):select(c,false)
 	c.delay=.675 if !c.air else .77
 	c.boarding=u.ride_span+.37
 	g.mixbus.spot("board",c.p,.38,.37,c.id)
@@ -833,14 +833,15 @@ func unloading(c):
 		c.phase="idle"
 		var destination=c.drop
 		c.drop=null
-		if !c.team and current==c.id:
+		var me_land=g.local_team if g.mp_active else 0
+		if c.team==me_land and current==c.id:
 			var party=[]
 			for id in c.group:
 				var u=g.by_id(id)
 				if u!=null and !u.ship:party.append(u)
 			g.chosen=party
 			deselect()
-		if !c.team:g.mixbus.say("touchdown" if c.air else "landed")
+		if c.team==me_land:g.mixbus.say("touchdown" if c.air else "landed")
 		notify(c,("Landed   /   %d on foot" if c.air else "Disembarked   /   %d ashore")%c.group.size())
 		g.mixbus.spot("land",c.p,.48,.61,c.id)
 		if c.queued!=null:

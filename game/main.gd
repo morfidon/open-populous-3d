@@ -1345,7 +1345,7 @@ func can_arm(id,side=-1):
 		var lock=atlas.why(id)
 		if lock!="" and !(worship and worship.gifted(id)):return lock
 	if worship:
-		var hush=worship.why(id)
+		var hush=worship.why(id,me)
 		if hush!="":return hush
 	if item.kind=="boat" and fleet==null:return "No harbour available."
 	if item.kind=="lab":
