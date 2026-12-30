@@ -11,7 +11,9 @@ const MpWebRtc = preload("res://mp/mp_webrtc.gd")
 const MpLockstep = preload("res://mp/mp_lockstep.gd")
 const MpCommands = preload("res://mp/mp_commands.gd")
 
-const PROTOCOL_VERSION: int = 2
+const PROTOCOL_VERSION: int = 3
+const SNAPSHOT_VERSION: int = 3
+const SIMULATION_VERSION: int = 3
 const RESYNC_CHUNK_SIZE: int = 16384
 const RESYNC_TIMEOUT_MS: int = 8000
 const MAX_RESYNC_RETRIES: int = 2
@@ -360,6 +362,8 @@ func _host_commit_start() -> bool:
 	var pkt := {
 		"m": "start",
 		"v": PROTOCOL_VERSION,
+		"sv": SNAPSHOT_VERSION,
+		"simv": SIMULATION_VERSION,
 		"mode": mode,
 		"seed": match_seed,
 		"host_team": host_team,
@@ -477,6 +481,8 @@ func host_trigger_resync(is_retry: bool = false) -> bool:
 	resync_state_changed.emit(true, "Capturing snapshot...")
 	var snap: Dictionary = g.archive.world_io.capture()
 	var mp_state := {
+		"sv": SNAPSHOT_VERSION,
+		"simv": SIMULATION_VERSION,
 		"tick": _resync_snap_tick,
 		"paused": _synced_paused,
 		"team_mana": g.team_mana.duplicate(),
@@ -549,6 +555,10 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 		return
 	var snap: Dictionary = payload.snap
 	var mp: Dictionary = payload.mp
+	if int(mp.get("sv", -1)) != SNAPSHOT_VERSION or int(mp.get("simv", -1)) != SIMULATION_VERSION:
+		_send_packet({"m": "rs_fail", "id": seq, "reason": "Snapshot version mismatch"}, true)
+		_abort_resync("Incompatible snapshot version.", false)
+		return
 	var my_team := get_local_team()
 	var saved_focus: Vector2 = g.focus
 	var saved_centre: Vector2 = g.centre
@@ -596,7 +606,7 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 	g.tick_count = restored_tick
 	g.step_bank = 0.0
 	_synced_paused = bool(mp.get("paused", false))
-	lockstep.reset(my_team, input_delay, restored_tick, true)
+	lockstep.reset(my_team, input_delay, restored_tick, true, true)
 	_last_hash_sent = restored_tick
 	resyncing = false
 	resync_failed = false
@@ -710,6 +720,8 @@ func _send_lobby_state() -> void:
 	_send_packet({
 		"m": "lobby",
 		"v": PROTOCOL_VERSION,
+		"sv": SNAPSHOT_VERSION,
+		"simv": SIMULATION_VERSION,
 		"mode": mode,
 		"seed": match_seed,
 		"host_team": host_team,
@@ -735,7 +747,7 @@ func _on_peer_connected(_peer_id: int) -> void:
 	if is_host():
 		_send_lobby_state()
 	else:
-		_send_packet({"m": "hello", "v": PROTOCOL_VERSION, "name": local_name}, true)
+		_send_packet({"m": "hello", "v": PROTOCOL_VERSION, "sv": SNAPSHOT_VERSION, "simv": SIMULATION_VERSION, "name": local_name}, true)
 	lobby_updated.emit()
 
 func _on_peer_disconnected(_peer_id: int) -> void:
@@ -769,9 +781,15 @@ func _on_desync_detected(tick: int, local_h: int, remote_h: int, subsystems: Arr
 
 func _check_protocol(msg: Dictionary, peer_id: int = 0) -> bool:
 	var v: int = int(msg.get("v", -1))
-	if !msg.has("v") or v != PROTOCOL_VERSION:
-		var err_msg := "Protocol version mismatch (local v%d vs peer %s)." % [
-			PROTOCOL_VERSION, ("v%d" % v) if msg.has("v") else "missing"
+	var sv: int = int(msg.get("sv", -1))
+	var simv: int = int(msg.get("simv", -1))
+	var ok: bool = msg.has("v") and v == PROTOCOL_VERSION and msg.has("sv") and sv == SNAPSHOT_VERSION and msg.has("simv") and simv == SIMULATION_VERSION
+	if !ok:
+		var err_msg := "Protocol version mismatch (local v%d/s%d/sim%d vs peer %s/%s/%s)." % [
+			PROTOCOL_VERSION, SNAPSHOT_VERSION, SIMULATION_VERSION,
+			("v%d" % v) if msg.has("v") else "missing",
+			("s%d" % sv) if msg.has("sv") else "missing",
+			("sim%d" % simv) if msg.has("simv") else "missing"
 		]
 		# If Host is already in an active match (waiting for opponent to reconnect),
 		# reject ONLY the incompatible peer and keep Host's match & waiting state intact!
@@ -817,6 +835,8 @@ func _on_packet_received(peer_id: int, data: PackedByteArray) -> void:
 					_send_packet({
 						"m": "rejoin",
 						"v": PROTOCOL_VERSION,
+						"sv": SNAPSHOT_VERSION,
+						"simv": SIMULATION_VERSION,
 						"mode": mode,
 						"seed": match_seed,
 						"host_team": host_team,
@@ -941,7 +961,7 @@ func _on_packet_received(peer_id: int, data: PackedByteArray) -> void:
 					push_warning("MP RESYNC TICK MISMATCH: ack=%d snap=%d host=%d — re-triggering" % [ack_tick, _resync_snap_tick, g.tick_count if g else -1])
 					host_trigger_resync(true)
 					return
-				lockstep.reset(get_local_team(), input_delay, ack_tick, true)
+				lockstep.reset(get_local_team(), input_delay, ack_tick, true, true)
 				_last_hash_sent = ack_tick
 				if g:
 					g.step_bank = 0.0

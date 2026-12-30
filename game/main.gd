@@ -1998,6 +1998,7 @@ func sim(dt):
 	var perf_stamp:int=Time.get_ticks_usec() if combat.profile_enabled else 0
 	tick_count+=1
 	elapsed+=dt
+	if climate:climate.sim_step(dt)
 	ai_timer-=dt
 	intro-=dt
 	marking-=dt

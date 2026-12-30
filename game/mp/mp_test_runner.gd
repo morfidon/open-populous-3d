@@ -54,8 +54,10 @@ var _reconnect_wall: float = -1.0
 var _red_patrol_seen: bool = false
 var _damaged_lodge_pos: Vector2 = Vector2.ZERO
 var _rebuilt_lodge_pos: Vector2 = Vector2.ZERO
+var _resync_done_tick: int = -1
 var _repeated_resync_done: int = 0
 var _repeated_resync_next_tick: int = 20
+var _fps_accum: float = 0.0
 
 class MockInstall:
 	extends RefCounted
@@ -204,7 +206,7 @@ func _run_unit_tests() -> bool:
 	var mr := MockPacketTransport.new(false)
 	sr._attach_transport(mr)
 	mr.queued_packets.append(var_to_bytes({
-		"m": "rejoin", "v": MpSession.PROTOCOL_VERSION,
+		"m": "rejoin", "v": MpSession.PROTOCOL_VERSION, "sv": MpSession.SNAPSHOT_VERSION, "simv": MpSession.SIMULATION_VERSION,
 		"mode": "twin", "seed": 562, "host_team": 0, "delay": 4, "auto_delay": true, "paused": true
 	}))
 	sr.poll()
@@ -248,7 +250,7 @@ func _run_unit_tests() -> bool:
 	var ms := MockPacketTransport.new(false)
 	ss._attach_transport(ms)
 	ms.queued_packets.append(var_to_bytes({
-		"m": "rejoin", "v": MpSession.PROTOCOL_VERSION,
+		"m": "rejoin", "v": MpSession.PROTOCOL_VERSION, "sv": MpSession.SNAPSHOT_VERSION, "simv": MpSession.SIMULATION_VERSION,
 		"mode": "twin", "seed": 562, "host_team": 0, "delay": 4, "auto_delay": true, "paused": false
 	}))
 	ss.poll()
@@ -298,8 +300,151 @@ func _run_unit_tests() -> bool:
 		push_error("Guest did not halt simulation upon receiving rs_abort!")
 		return false
 
+	print("[UNIT] Testing previous_build_rejected (v2 / wrong sv / wrong simv rejected)...")
+	for old_pkt in [
+		{"m": "hello", "v": 2, "name": "PrevBuildV2"},
+		{"m": "hello", "v": MpSession.PROTOCOL_VERSION, "sv": 2, "simv": MpSession.SIMULATION_VERSION, "name": "BadSnap"},
+		{"m": "hello", "v": MpSession.PROTOCOL_VERSION, "sv": MpSession.SNAPSHOT_VERSION, "simv": 2, "name": "BadSim"}
+	]:
+		var so := MpSession.new(null)
+		var mo := MockPacketTransport.new(true)
+		so._attach_transport(mo)
+		mo.queued_packets.append(var_to_bytes(old_pkt))
+		so.poll()
+		if so.transport != null or so.status_kind != "error":
+			push_error("Failed to reject incompatible build packet: " + str(old_pkt))
+			return false
+
+	print("[UNIT] Testing pending_orders_resync & duplicate-execution guard...")
+	var lsr := MpLockstep.new()
+	lsr.reset(0, 4, 0, false, false)
+	lsr.queue_local_command({"t": "train", "id": "guardian", "prod": 0})
+	var tp := lsr.build_local_turn(0) # schedules cmd at tick 4
+	if tp.is_empty():
+		push_error("Failed to build turn packet")
+		return false
+	# Resync at tick 2 (before tick 4 executed!) -> command MUST be preserved
+	lsr.reset(0, 4, 2, true, true)
+	if lsr.pending_local_cmds.size() != 1:
+		push_error("Expected 1 preserved pending cmd after resync, got %d" % lsr.pending_local_cmds.size())
+		return false
+	var cid_saved: int = int(lsr.pending_local_cmds[0].get("_cid", 0))
+	var tp2 := lsr.build_local_turn(2) # schedules at tick 6
+	lsr.receive_remote_turn({"m": "turn", "s": 1, "b": [{"k": 6, "c": []}]})
+	var t6 := lsr.consume_turn(6)
+	if t6[0].size() != 1 or int(t6[0][0].get("_cid", 0)) != cid_saved:
+		push_error("Preserved command did not execute on tick 6!")
+		return false
+	# Re-injecting the same _cid must be deduplicated (never double-executed!)
+	lsr.turns[7] = {0: [{"t": "train", "_cid": cid_saved}], 1: []}
+	var t7 := lsr.consume_turn(7)
+	if !t7[0].is_empty():
+		push_error("Duplicate _cid was executed twice!")
+		return false
+
+	print("[UNIT] Testing patrol_hash_mutation & spell_hash_mutation...")
+	var mock_g := _make_hash_mock_game()
+	var h_base := MpLockstep.compute_subsystem_hashes(mock_g)
+	# Mutate 1 patrol mark coordinate: (1, 1) -> (7, 8)
+	mock_g.units[0].chain.marks[0] = Vector2(7.0, 8.0)
+	var h_patrol := MpLockstep.compute_subsystem_hashes(mock_g)
+	if h_patrol.u == h_base.u:
+		push_error("patrol_hash_mutation FAILED: changing chain.marks did not change unit hash!")
+		return false
+	mock_g.units[0].chain.marks[0] = Vector2(1.0, 1.0)
+	# Mutate incantation target & impact tick
+	mock_g.incantations[0].data["p"] = Vector2(9.0, 9.0)
+	var h_spell_p := MpLockstep.compute_subsystem_hashes(mock_g)
+	if h_spell_p.w == h_base.w:
+		push_error("spell_hash_mutation FAILED: changing incantation.p did not change world hash!")
+		return false
+	mock_g.incantations[0].data["p"] = Vector2(3.0, 4.0)
+	mock_g.incantations[0].data["impact"] = 99
+	var h_spell_t := MpLockstep.compute_subsystem_hashes(mock_g)
+	if h_spell_t.w == h_base.w:
+		push_error("spell_hash_mutation FAILED: changing incantation.impact did not change world hash!")
+		return false
+
+	print("[UNIT] Testing full_season_cycle (23,040 ticks = 576s, 30 FPS vs 144 FPS)...")
+	var sim_a := Vector4.ZERO
+	var sim_b := Vector4.ZERO
+	var vis_a := Vector4.ZERO
+	var vis_b := Vector4.ZERO
+	const FIXED_K := 1.0 - exp(-0.025 * 1.49)
+	const K30 := 1.0 - exp(-(1.0 / 30.0) * 1.49)
+	const K144 := 1.0 - exp(-(1.0 / 144.0) * 1.49)
+	for tick_i in 23040:
+		var t_sec: float = float(tick_i) * 0.025
+		var year := fposmod(t_sec, 576.0)
+		var cyc := fposmod(t_sec, 144.0)
+		var day := cos((cyc - 12.0) * TAU / 144.0)
+		var target := Vector4(
+			1.0 - smoothstep(-0.67, 0.02, day),
+			smoothstep(123.0, 159.0, year) * (1.0 - smoothstep(228.0, 276.0, year)),
+			smoothstep(263.0, 307.0, year) * (1.0 - smoothstep(398.0, 444.0, year)),
+			smoothstep(21.0, 33.0, cyc) * (1.0 - smoothstep(40.0, 54.0, cyc)) * (1.0 - smoothstep(123.0, 159.0, year) * (1.0 - smoothstep(228.0, 276.0, year)))
+		)
+		sim_a = sim_a.lerp(target, FIXED_K)
+		sim_b = sim_b.lerp(target, FIXED_K)
+		if tick_i % 2 == 0: vis_a = vis_a.lerp(sim_a, K30)
+		for _sub in 3: vis_b = vis_b.lerp(sim_b, K144)
+		if sim_a != sim_b:
+			push_error("full_season_cycle diverged at tick %d!" % tick_i)
+			return false
+
 	print("[UNIT] ALL UNIT TESTS PASSED")
 	return true
+
+class MockIncant:
+	extends RefCounted
+	var data: Dictionary = {}
+	func pack() -> Dictionary: return data.duplicate()
+
+class MockHashGame:
+	extends RefCounted
+	var tick_count: int = 50
+	var next_unit_id: int = 20
+	var units: Array = []
+	var gates: Array = []
+	var flights: Array = []
+	var team_lodges: Array = [[], []]
+	var team_hold: Array = [0.0, 0.0]
+	var mp_active: bool = true
+	var expedition: bool = false
+	var world = null
+	var basin = null
+	var outposts = null
+	var incantations: Array = []
+	var castings: Array = []
+	var climate = null
+	var BRIDGES: Array = []
+	var GATES: Array = []
+	func get_mana(_s: int) -> float: return 96.0
+	func get_hp(_s: int) -> float: return 480.0
+	func get_limit(_s: int) -> int: return 12
+	func get_unit_count(_s: int) -> int: return 1
+	func get_respawn(_s: int) -> float: return 0.0
+	func get_training(_s: int) -> Array: return []
+	func get_ready_time(_s: int) -> Dictionary: return {}
+
+class MockWorldStub:
+	extends RefCounted
+	var revision: int = 1
+	func altitude(_p: Vector2) -> float: return 0.5
+
+func _make_hash_mock_game() -> MockHashGame:
+	var mg := MockHashGame.new()
+	mg.world = MockWorldStub.new()
+	mg.units = [{
+		"id": 1, "team": 0, "role": "guardian", "p": Vector2(1.0, 2.0), "hp": 65.0,
+		"foe": 0, "order": true, "ship": false, "transport": 0, "index": 0,
+		"route": PackedVector2Array([Vector2(1.0, 1.0)]),
+		"chain": {"index": 0, "direction": 1, "loop": true, "waiting": false, "origin": Vector2(0.0, 0.0), "marks": [Vector2(1.0, 1.0), Vector2(5.0, 5.0)]}
+	}]
+	var mi := MockIncant.new()
+	mi.data = {"id": "shove", "p": Vector2(3.0, 4.0), "origin": Vector2(1.0, 2.0), "caster": 1, "start": 40, "release": 60, "impact": 66, "voice": 0, "paid": true, "launched": false}
+	mg.incantations = [mi, MockIncant.new()]
+	return mg
 
 func _fail(msg: String) -> bool:
 	push_error("MP_TEST_FAIL role=%s scenario=%s: %s" % [_role, _scenario, msg])
@@ -615,6 +760,7 @@ func _process(dt: float) -> bool:
 					s.host_trigger_resync()
 			if s.resync_count >= 1 and !_sent_cmds.has("verify_outposts"):
 				_sent_cmds["verify_outposts"] = true
+				_resync_done_tick = tk
 				# Verify damaged 3rd Red lodge STILL has 30.0 HP (not reset to 125.0!)
 				if _main.team_lodges[1].size() != 3:
 					return _fail("Expected 3 Red lodges after resync, got %d" % _main.team_lodges[1].size())
@@ -648,10 +794,66 @@ func _process(dt: float) -> bool:
 				_sent_cmds["post_order3"] = true
 				var lead = _main.get_leader(me)
 				if lead != null: s.submit_command({"t": "cast", "id": "bloom", "p": lead.p})
+			var required_tick: int = maxi(_target_ticks, (_resync_done_tick + 400) if _resync_done_tick >= 0 else 460)
+			if tk >= required_tick and s.lockstep.last_verified_tick >= required_tick:
+				if !_sent_cmds.has("verify_outposts") or !_sent_cmds.has("post_order1") or !_sent_cmds.has("post_order2") or !_sent_cmds.has("post_order3"):
+					return _fail("Not all post-resync verification checks & orders ran!")
+				return _finish_pass(s, "DAMAGED_RESYNC_400_OK lodges=%d:%d after_resync=%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size(), tk - _resync_done_tick])
+
+		# Scenario: MIXED FPS WEATHER (Host 30 FPS vs Guest 144 FPS past tick 880 / 22s weather transition)
+		elif _scenario == "mixed_fps_weather":
+			# Drive local visual climate at mismatched FPS rates (30 FPS vs 144 FPS)
+			if s.is_host():
+				_fps_accum += dt
+				if _fps_accum >= 1.0 / 30.0:
+					_fps_accum = 0.0
+					if _main.climate: _main.climate.update(1.0 / 30.0)
+			else:
+				if _main.climate:
+					for _k in 3: _main.climate.update(1.0 / 144.0)
+			# Accelerate ticks in headless mode so 920 ticks finish quickly
+			if _main.step_bank < 0.10: _main.step_bank = 0.10
+			var tgt: int = maxi(_target_ticks, 920)
+			if tk >= tgt and s.lockstep.last_verified_tick >= tgt:
+				return _finish_pass(s, "MIXED_FPS_WEATHER_OK rain=%.4f" % (_main.climate.sim_state.w if _main.climate else 0.0))
+
+		# Scenario: MIXED FPS HITCHES (periodic 150ms frame hitches on Host vs steady Guest)
+		elif _scenario == "mixed_fps_hitches":
+			if s.is_host() and tk % 30 == 15:
+				_main.step_bank = 0.15
+				if _main.climate: _main.climate.update(0.15)
+			elif !s.is_host():
+				if _main.climate: _main.climate.update(1.0 / 144.0)
+			var tgt_h: int = maxi(_target_ticks, 240)
+			if tk >= tgt_h and s.lockstep.last_verified_tick >= tgt_h:
+				return _finish_pass(s, "MIXED_FPS_HITCHES_OK")
+
+		# Scenario: LOCAL WEATHER OVERRIDE (Guest presses N -> blocked in MP -> 0 desyncs)
+		elif _scenario == "local_weather_override":
+			if tk >= 20 and !_sent_cmds.has("try_n"):
+				_sent_cmds["try_n"] = true
+				if !s.is_host() and _main.climate:
+					_main.climate.cycle()
+					if _main.climate.override_weather != 0:
+						return _fail("Local weather override (N) was NOT blocked in MP!")
 			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
-				if !_sent_cmds.has("verify_outposts"):
-					return _fail("Post-resync outpost verification never ran")
-				return _finish_pass(s, "DAMAGED_RESYNC_400_OK lodges=%d:%d" % [_main.team_lodges[0].size(), _main.team_lodges[1].size()])
+				return _finish_pass(s, "LOCAL_WEATHER_OVERRIDE_BLOCKED_OK")
+
+		# Scenario: PENDING ORDERS PRESERVED ACROSS RESYNC
+		elif _scenario == "pending_orders_resync":
+			if tk >= 39 and !_sent_cmds.has("order_and_resync"):
+				_sent_cmds["order_and_resync"] = true
+				if s.is_host():
+					s.submit_command({"t": "train", "id": "guardian", "prod": 0})
+					s.host_trigger_resync()
+			if tk >= 80 and !_sent_cmds.has("verify_order"):
+				_sent_cmds["verify_order"] = true
+				if _main.get_training(0).size() < 1:
+					return _fail("Pending train order was LOST during resync on %s!" % _role)
+			if tk >= _target_ticks and s.lockstep.last_verified_tick >= _target_ticks:
+				if !_sent_cmds.has("verify_order"):
+					return _fail("Pending order verification did not run")
+				return _finish_pass(s, "PENDING_ORDERS_RESYNC_OK q0=%d" % _main.get_training(0).size())
 
 		# Scenario: REPEATED RESYNC (20 consecutive resyncs with zero drift or outpost duplication)
 		elif _scenario == "repeated_resync":

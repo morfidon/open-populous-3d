@@ -5,7 +5,7 @@ extends RefCounted
 # Instanced props are addressed by their seeded order, never GPU instance IDs.
 const ROOTS=["phase","timer","fault_age","revision","edits","occupied"]
 const SHADERS=["fault_axis","heat","bridge_axis","formed","clock","sites","site_count"]
-const WEATHER=["state","strength","storm","dusk","spring","erupt","override_weather",
+const WEATHER=["state","sim_state","sim_dusk","sim_erupt","sim_spring","sim_storm","strength","storm","dusk","spring","erupt","override_weather",
 	"phase","embers_time","tower_tick","ground_rev","flash","had_snow","time","scout_fade"]
 const CAMPS=["wood","beds","halls","wood_in","harms","spent","next_site","job_tick",
 	"show_lots","selected","warn_time","hand_count","crew_marks","last_delivered",

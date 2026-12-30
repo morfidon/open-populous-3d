@@ -14,6 +14,8 @@ var local_team: int = 0
 var input_delay: int = DEFAULT_INPUT_DELAY
 var turns: Dictionary = {} # tick:int -> {0: Array, 1: Array}
 var pending_local_cmds: Array = []
+var _cmd_seq: int = 0
+var _executed_cids: Array = [{}, {}]
 var last_sent_tick: int = -1
 var min_valid_tick: int = 0
 var waiting_for_peer: bool = false
@@ -27,7 +29,35 @@ var last_desync_tick: int = -1
 var last_desync_subsystems: Array = []
 var last_verified_tick: int = -1
 
-func reset(team: int, delay: int = DEFAULT_INPUT_DELAY, start_tick: int = 0, preserve_desyncs: bool = false) -> void:
+func reset(team: int, delay: int = DEFAULT_INPUT_DELAY, start_tick: int = 0, preserve_desyncs: bool = false, preserve_pending: bool = false) -> void:
+	var saved_pending: Array = []
+	if preserve_pending:
+		var seen_cids: Dictionary = {}
+		var future_ticks: Array = []
+		for t in turns.keys():
+			if int(t) >= start_tick:
+				future_ticks.append(int(t))
+		future_ticks.sort()
+		for t in future_ticks:
+			var side_cmds = turns[t].get(local_team, [])
+			for cmd in side_cmds:
+				if !(cmd is Dictionary):
+					continue
+				var cid: int = int(cmd.get("_cid", 0))
+				if cid > 0 and (_executed_cids[local_team].has(cid) or seen_cids.has(cid)):
+					continue
+				if cid > 0:
+					seen_cids[cid] = true
+				saved_pending.append(cmd.duplicate(true))
+		for cmd in pending_local_cmds:
+			if !(cmd is Dictionary):
+				continue
+			var cid: int = int(cmd.get("_cid", 0))
+			if cid > 0 and (_executed_cids[local_team].has(cid) or seen_cids.has(cid)):
+				continue
+			if cid > 0:
+				seen_cids[cid] = true
+			saved_pending.append(cmd.duplicate(true))
 	local_team = team
 	input_delay = clampi(delay, 2, 12)
 	turns.clear()
@@ -38,6 +68,8 @@ func reset(team: int, delay: int = DEFAULT_INPUT_DELAY, start_tick: int = 0, pre
 		desync_count = 0
 		last_desync_tick = -1
 		last_desync_subsystems.clear()
+	if !preserve_pending:
+		_executed_cids = [{}, {}]
 	last_verified_tick = start_tick if start_tick > 0 else -1
 	min_valid_tick = start_tick
 	waiting_for_peer = false
@@ -46,6 +78,8 @@ func reset(team: int, delay: int = DEFAULT_INPUT_DELAY, start_tick: int = 0, pre
 	for t in range(start_tick, start_tick + input_delay):
 		turns[t] = {0: [], 1: []}
 	last_sent_tick = start_tick + input_delay - 1
+	if preserve_pending and !saved_pending.is_empty():
+		pending_local_cmds = saved_pending
 
 func set_input_delay(delay: int) -> void:
 	input_delay = clampi(delay, 2, 12)
@@ -54,7 +88,11 @@ static func recommended_delay(rtt_ms: int) -> int:
 	return clampi(ceili((float(rtt_ms) * 0.5 + 35.0) / 25.0), 2, 12)
 
 func queue_local_command(cmd: Dictionary) -> void:
-	pending_local_cmds.append(cmd)
+	var copy := cmd.duplicate(true)
+	if !copy.has("_cid"):
+		_cmd_seq += 1
+		copy["_cid"] = _cmd_seq
+	pending_local_cmds.append(copy)
 
 func build_local_turn(current_tick: int) -> Dictionary:
 	var target_tick := current_tick + input_delay
@@ -97,10 +135,23 @@ func can_advance(tick: int) -> bool:
 	return ready
 
 func consume_turn(tick: int) -> Dictionary:
-	var data: Dictionary = turns.get(tick, {0: [], 1: []})
+	var raw: Dictionary = turns.get(tick, {0: [], 1: []})
 	turns.erase(tick)
 	min_valid_tick = maxi(min_valid_tick, tick + 1)
-	return data
+	var out: Dictionary = {0: [], 1: []}
+	for s_i in 2:
+		for cmd in raw.get(s_i, []):
+			if cmd is Dictionary:
+				var cid: int = int(cmd.get("_cid", 0))
+				if cid > 0:
+					if _executed_cids[s_i].has(cid):
+						continue
+					_executed_cids[s_i][cid] = tick
+					if _executed_cids[s_i].size() > 128:
+						var oldest_key = _executed_cids[s_i].keys()[0]
+						_executed_cids[s_i].erase(oldest_key)
+			out[s_i].append(cmd)
+	return out
 
 func record_local_hash(tick: int, h) -> void:
 	local_hashes[tick] = h if h is Dictionary else {"all": int(h)}
@@ -161,8 +212,14 @@ static func compute_subsystem_hashes(g) -> Dictionary:
 		var ch = u.get("chain", {})
 		if ch is Dictionary and !ch.is_empty():
 			hu = _mix(hu, int(ch.get("index", -9)))
+			hu = _mix(hu, int(ch.get("direction", 1)))
 			hu = _mix(hu, 1 if ch.get("loop", false) else 0)
-			var cpts = ch.get("points", [])
+			hu = _mix(hu, 1 if ch.get("waiting", false) else 0)
+			var corig = ch.get("origin", Vector2.ZERO)
+			if corig is Vector2:
+				hu = _mix(hu, roundi(corig.x * 100.0))
+				hu = _mix(hu, roundi(corig.y * 100.0))
+			var cpts = ch.get("marks", [])
 			if cpts is Array or cpts is PackedVector2Array:
 				hu = _mix(hu, cpts.size())
 				for cpt in cpts:
@@ -267,19 +324,51 @@ static func compute_subsystem_hashes(g) -> Dictionary:
 			if inc != null and inc.has_method("pack"):
 				var ip: Dictionary = inc.pack()
 				hw = _mix(hw, hash(str(ip.get("id", ""))))
-				hw = _mix(hw, roundi(float(ip.get("left", 0.0)) * 100.0))
+				if !ip.is_empty():
+					hw = _mix(hw, int(ip.get("caster", 0)))
+					hw = _mix(hw, int(ip.get("start", 0)))
+					hw = _mix(hw, int(ip.get("release", 0)))
+					hw = _mix(hw, int(ip.get("impact", 0)))
+					hw = _mix(hw, int(ip.get("voice", 0)))
+					hw = _mix(hw, 1 if ip.get("launched", false) else 0)
+					hw = _mix(hw, 1 if ip.get("paid", false) else 0)
+					var ipos = ip.get("p", Vector2.ZERO)
+					if ipos is Vector2:
+						hw = _mix(hw, roundi(ipos.x * 100.0))
+						hw = _mix(hw, roundi(ipos.y * 100.0))
+					var iorig = ip.get("origin", Vector2.ZERO)
+					if iorig is Vector2:
+						hw = _mix(hw, roundi(iorig.x * 100.0))
+						hw = _mix(hw, roundi(iorig.y * 100.0))
 	if g.get("castings") is Array:
 		for cst in g.castings:
 			if cst != null and cst.has_method("pack"):
 				var cp: Dictionary = cst.pack()
 				hw = _mix(hw, hash(str(cp.get("id", ""))))
-				var cpos = cp.get("p", Vector2.ZERO)
-				if cpos is Vector2:
-					hw = _mix(hw, roundi(cpos.x * 100.0))
-					hw = _mix(hw, roundi(cpos.y * 100.0))
+				if !cp.is_empty():
+					hw = _mix(hw, int(cp.get("caster", 0)))
+					hw = _mix(hw, int(cp.get("tries", 0)))
+					hw = _mix(hw, int(cp.get("expires", 0)))
+					var cpos = cp.get("p", Vector2.ZERO)
+					if cpos is Vector2:
+						hw = _mix(hw, roundi(cpos.x * 100.0))
+						hw = _mix(hw, roundi(cpos.y * 100.0))
+					var cgoal = cp.get("goal", Vector2.ZERO)
+					if cgoal is Vector2:
+						hw = _mix(hw, roundi(cgoal.x * 100.0))
+						hw = _mix(hw, roundi(cgoal.y * 100.0))
 	if g.get("climate") != null:
-		hw = _mix(hw, hash(str(g.climate.get("state"))))
-		hw = _mix(hw, roundi(float(g.climate.get("storm")) * 100.0))
+		# Hash ONLY the deterministic 40 Hz simulation climate (never FPS-dependent render interpolation).
+		var cs = g.climate.get("sim_state")
+		if cs is Vector4:
+			hw = _mix(hw, roundi(cs.x * 1000.0))
+			hw = _mix(hw, roundi(cs.y * 1000.0))
+			hw = _mix(hw, roundi(cs.z * 1000.0))
+			hw = _mix(hw, roundi(cs.w * 1000.0))
+		hw = _mix(hw, roundi(float(g.climate.get("sim_dusk")) * 1000.0))
+		hw = _mix(hw, roundi(float(g.climate.get("sim_erupt")) * 1000.0))
+		hw = _mix(hw, roundi(float(g.climate.get("sim_spring")) * 1000.0))
+		hw = _mix(hw, roundi(float(g.climate.get("sim_storm")) * 1000.0))
 	# Sample terrain altitudes at bridges & key coordinates to catch land-bridge/quake drift.
 	for bp in g.BRIDGES:
 		hw = _mix(hw, roundi(g.world.altitude(bp) * 1000.0))

@@ -27,6 +27,11 @@ var snow
 var ash
 var time=0.
 var state=Vector4.ZERO
+var sim_state=Vector4.ZERO
+var sim_dusk=0.
+var sim_spring=0.
+var sim_erupt=0.
+var sim_storm=0.
 var strength=1.
 var rim_gain=1.
 var banks: FogVolume
@@ -476,8 +481,23 @@ func strike(p):
 			return true
 	return false
 func cycle():
+	if g and g.mp_active:
+		g.inform("Weather override is disabled in Multiplayer.",2.5)
+		return
 	override_weather=(override_weather+1)%mode_names.size()
 	g.inform("Sky   /   "+mode_names[override_weather]+"      N   Next",3.3)
+
+# Deterministic 40 Hz simulation climate step (FPS-independent for MP lockstep).
+func sim_step(dt:float=.025)->void:
+	var t=g.elapsed
+	var v=targets(t,!(g and g.mp_active))
+	if g.worship and g.worship.slack.on and !g.front:v[4]=1.
+	var k=1.-exp(-dt*1.49)
+	sim_state=sim_state.lerp(Vector4(v[0],v[1],v[2],v[3]),k)
+	sim_dusk=lerpf(sim_dusk,v[4],k)
+	sim_erupt=lerpf(sim_erupt,v[5],k)
+	sim_spring=lerpf(sim_spring,v[6],k)
+	sim_storm=sim_state.w
 # A date always names the same season, even immediately after a load.
 # The falling dry and snow envelopes have a short gap before the next peak.
 func season_name(t):
@@ -588,14 +608,31 @@ func update(dt,instant=false):
 	var p=w.coords(g.cam.position.normalized())
 	var focus=w.coords(g.cam.position-g.cam.global_basis.z*g.distance) if g.front else g.centre
 	if g.front:focus=w.coords(g.cam.position-g.cam.global_basis.z*19.)
-	var v=targets(t)
+	var v=targets(t,!(g and g.mp_active))
 	# The last duel is fought in the last light, whatever the hour.
 	if g.worship and g.worship.slack.on and !g.front:v[4]=1.
 	var k=1. if instant else 1.-exp(-dt*1.49)
-	state=state.lerp(Vector4(v[0],v[1],v[2],v[3]),k)
-	dusk=lerpf(dusk,v[4],k)
-	erupt=lerpf(erupt,v[5],k)
-	spring=lerpf(spring,v[6],k)
+	if g and g.mp_active and !g.front:
+		if instant:
+			sim_state=Vector4(v[0],v[1],v[2],v[3])
+			sim_dusk=v[4]
+			sim_erupt=v[5]
+			sim_spring=v[6]
+			sim_storm=sim_state.w
+		state=state.lerp(sim_state,k)
+		dusk=lerpf(dusk,sim_dusk,k)
+		erupt=lerpf(erupt,sim_erupt,k)
+		spring=lerpf(spring,sim_spring,k)
+	else:
+		state=state.lerp(Vector4(v[0],v[1],v[2],v[3]),k)
+		dusk=lerpf(dusk,v[4],k)
+		erupt=lerpf(erupt,v[5],k)
+		spring=lerpf(spring,v[6],k)
+		sim_state=state
+		sim_dusk=dusk
+		sim_erupt=erupt
+		sim_spring=spring
+		sim_storm=state.w
 	var night=state.x
 	var frost=state.z
 	if had_snow and frost<.31:w.clear_snow()
