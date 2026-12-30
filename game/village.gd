@@ -564,7 +564,7 @@ func shield_home():
 
 func damage(s,amount,velocity=Vector2.ZERO,cause="impact",contact_made=false):
 	if s==null or s.state=="ruin" or health(s)<=0:return
-	if !s.team and g.home_guard:g.home_guard.alarm(s.p)
+	if (s.team==0 or g.mp_active) and g.home_guard:g.home_guard.alarm(s.p,s.team)
 	if g.testing and !s.team and s.kind=="hearth":return
 	if s.team and s.kind=="hearth" and g.get("mission") and g.mission.shields_rival():
 		g.mission.deflect()
@@ -576,7 +576,7 @@ func damage(s,amount,velocity=Vector2.ZERO,cause="impact",contact_made=false):
 		g.rites.fires.strike("site",s,cause)
 		recoil(s,amount,velocity,cause)
 	s.touched=g.elapsed
-	if !s.team:
+	if s.team==(g.local_team if g.mp_active else 0):
 		if s.kind=="hearth":
 			g.home_flash=.46
 			if g.elapsed-g.hit_time>9.:

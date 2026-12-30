@@ -949,7 +949,7 @@ func impact(kind,id,amount,velocity=Vector2.ZERO,cause="impact",tip=Vector3.ZERO
 		"hearth":
 			var h_side:int=o.team
 			var h_pos:Vector2=o.p
-			if h_side==0 and g.home_guard:g.home_guard.alarm(h_pos)
+			if (h_side==0 or g.mp_active) and g.home_guard:g.home_guard.alarm(h_pos,h_side)
 			var next_hp:float=maxf(0.,g.get_hp(h_side)-amount)
 			g.set_hp(h_side,next_hp)
 			if h_side==(g.local_team if g.mp_active else 0):g.home_flash=.45

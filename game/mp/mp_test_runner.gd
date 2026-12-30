@@ -489,8 +489,76 @@ func _run_unit_tests() -> bool:
 		push_error("reconnect_command_sequence FAILED: host_exec=%d guest_exec=%d (expected 150/150)" % [h_exec150, g_exec150])
 		return false
 
+	print("[UNIT] Testing symmetric_home_guard (both Blue and Red mobilize idle defenders in MP)...")
+	var HomeGuard = preload("res://home_guard.gd")
+	var hg_g := _make_home_guard_mock_game()
+	var hg = HomeGuard.new(hg_g)
+	hg.alarm(hg_g.BASE, 0)
+	hg.alarm(hg_g.RED, 1)
+	if !hg.posts.has(10) or !hg.posts.has(20):
+		push_error("symmetric_home_guard FAILED: expected both Blue(10) and Red(20) defenders mobilized, got: " + str(hg.posts))
+		return false
+	if hg.posts[10].foe != 21 or hg.posts[20].foe != 11:
+		push_error("symmetric_home_guard FAILED: wrong targets: " + str(hg.posts))
+		return false
+
 	print("[UNIT] ALL UNIT TESTS PASSED")
 	return true
+
+class MockHgWorld:
+	extends RefCounted
+	func reachable(_a: Vector2, _b: Vector2) -> bool: return true
+
+class MockHgCombat:
+	extends RefCounted
+	func fighter(_u) -> bool: return true
+	func lock(u, kind: String, target_id: int) -> bool:
+		u.pin = target_id
+		u.pin_type = kind
+		return true
+	func unpin(u) -> void:
+		u.pin = 0
+		u.pin_type = ""
+	func stop_attack(_u) -> void: pass
+
+class MockHgMix:
+	extends RefCounted
+	func pick(_s: String) -> void: pass
+
+class MockHgGame:
+	extends RefCounted
+	var mp_active: bool = true
+	var local_team: int = 0
+	var tick_count: int = 100
+	var state: String = "play"
+	var BASE: Vector2 = Vector2(-32.0, 22.0)
+	var RED: Vector2 = Vector2(32.0, -22.0)
+	var mission = null
+	var world = MockHgWorld.new()
+	var combat = MockHgCombat.new()
+	var mixbus = MockHgMix.new()
+	var units: Array = []
+	func get_home(side: int) -> Vector2: return RED if side else BASE
+	func by_id(id: int):
+		for u in units:
+			if u.id == id: return u
+		return null
+	func order(_u, _p: Vector2) -> void: pass
+
+func _make_home_guard_mock_game() -> MockHgGame:
+	var mg := MockHgGame.new()
+	var mk := func(id: int, team: int, pos: Vector2):
+		return {"id": id, "team": team, "hero": false, "hp": 65.0, "ship": 0, "veil": false,
+			"untouchable": false, "garrison": 0, "drown": 0.0, "pin": 0, "pin_type": "", "foe": 0,
+			"order": false, "index": 0, "route": PackedVector2Array(), "chain": {}, "kneel": false,
+			"stun": 0.0, "p": pos}
+	mg.units = [
+		mk.call(10, 0, mg.BASE + Vector2(3.0, 0.0)), # Idle Blue defender at Blue home
+		mk.call(21, 1, mg.BASE + Vector2(2.0, 0.0)), # Red raider attacking Blue home
+		mk.call(20, 1, mg.RED + Vector2(3.0, 0.0)),  # Idle Red defender at Red home
+		mk.call(11, 0, mg.RED + Vector2(2.0, 0.0)),  # Blue raider attacking Red home
+	]
+	return mg
 
 class MockIncant:
 	extends RefCounted
