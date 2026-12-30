@@ -112,6 +112,7 @@ func _initialize() -> void:
 	for a in args:
 		if a == "--unit": _role = "unit"
 		elif a == "--sp-regression": _role = "sp-regression"
+		elif a == "--legacy-save": _role = "legacy-save"
 		elif a == "--enet-host": _role = "enet-host"
 		elif a == "--enet-guest": _role = "enet-guest"
 		elif a == "--room-host": _role = "room-host"
@@ -392,6 +393,102 @@ func _run_unit_tests() -> bool:
 			push_error("full_season_cycle diverged at tick %d!" % tick_i)
 			return false
 
+	print("[UNIT] Testing rollback_executed_commands & rollback_exactly_once (Guest 1-12 ticks ahead of Host)...")
+	for ahead in [2, 6, 12]:
+		var h_ls := MpLockstep.new()
+		var g_ls := MpLockstep.new()
+		h_ls.reset(0, 4, 0, false, false)
+		g_ls.reset(1, 4, 0, false, false)
+		# Run both cleanly to tick 40, with a pre-snapshot command at tick 10
+		h_ls.queue_local_command({"t": "ping_cmd", "tag": "pre"})
+		for tk_i in 40:
+			var hp := h_ls.build_local_turn(tk_i)
+			if !hp.is_empty(): g_ls.receive_remote_turn(hp)
+			var gp := g_ls.build_local_turn(tk_i)
+			if !gp.is_empty(): h_ls.receive_remote_turn(gp)
+			h_ls.consume_turn(tk_i)
+			g_ls.consume_turn(tk_i)
+		# Now at tick 40, BOTH Host and Guest issue commands scheduled for tick 44
+		h_ls.queue_local_command({"t": "train", "tag": "host_post40"})
+		g_ls.queue_local_command({"t": "train", "tag": "guest_post40"})
+		var hp40 := h_ls.build_local_turn(40)
+		var gp40 := g_ls.build_local_turn(40)
+		if !hp40.is_empty(): g_ls.receive_remote_turn(hp40)
+		if !gp40.is_empty(): h_ls.receive_remote_turn(gp40)
+		# Guest advances `ahead` ticks PAST tick 40 (executing host_post40 & guest_post40 if ahead >= 5)
+		for dt_i in ahead:
+			var g_tk: int = 40 + dt_i
+			var gp_a := g_ls.build_local_turn(g_tk)
+			if !gp_a.is_empty(): h_ls.receive_remote_turn(gp_a)
+			if !g_ls.turns.has(g_tk): g_ls.turns[g_tk] = {0: [], 1: []}
+			if !g_ls.turns[g_tk].has(0): g_ls.turns[g_tk][0] = []
+			if !g_ls.turns[g_tk].has(1): g_ls.turns[g_tk][1] = []
+			g_ls.consume_turn(g_tk)
+		# Host captures snapshot command state AT tick 40 and both reset to tick 40!
+		var snap_cs := h_ls.pack_command_state(40)
+		h_ls.reset(0, 4, 40, true, true)
+		g_ls.reset(1, 4, 40, true, true, snap_cs)
+		var h_seen := {"host_post40": 0, "guest_post40": 0}
+		var g_seen := {"host_post40": 0, "guest_post40": 0}
+		for tk_i in range(40, 52):
+			var hp_r := h_ls.build_local_turn(tk_i)
+			if !hp_r.is_empty(): g_ls.receive_remote_turn(hp_r)
+			var gp_r := g_ls.build_local_turn(tk_i)
+			if !gp_r.is_empty(): h_ls.receive_remote_turn(gp_r)
+			var ht := h_ls.consume_turn(tk_i)
+			var gt := g_ls.consume_turn(tk_i)
+			for s_i in 2:
+				for c in ht[s_i]:
+					if h_seen.has(c.get("tag", "")): h_seen[c.tag] += 1
+				for c in gt[s_i]:
+					if g_seen.has(c.get("tag", "")): g_seen[c.tag] += 1
+		if h_seen.host_post40 != 1 or g_seen.host_post40 != 1 or h_seen.guest_post40 != 1 or g_seen.guest_post40 != 1:
+			push_error("rollback_exactly_once FAILED (ahead=%d): host=%s guest=%s" % [ahead, str(h_seen), str(g_seen)])
+			return false
+
+	print("[UNIT] Testing reconnect_command_sequence (fresh Guest instance sends 150 commands after reconnect)...")
+	var rh := MpLockstep.new()
+	var rg_old := MpLockstep.new()
+	rh.reset(0, 4, 0, false, false)
+	rg_old.reset(1, 4, 0, false, false)
+	for pre_i in 5:
+		rg_old.queue_local_command({"t": "train", "n": pre_i})
+		var gp_pre := rg_old.build_local_turn(pre_i)
+		if !gp_pre.is_empty(): rh.receive_remote_turn(gp_pre)
+		var hp_pre := rh.build_local_turn(pre_i)
+		if !hp_pre.is_empty(): rg_old.receive_remote_turn(hp_pre)
+		rh.consume_turn(pre_i)
+		rg_old.consume_turn(pre_i)
+	for flush_i in range(5, 12):
+		var gp_f := rg_old.build_local_turn(flush_i)
+		if !gp_f.is_empty(): rh.receive_remote_turn(gp_f)
+		var hp_f := rh.build_local_turn(flush_i)
+		if !hp_f.is_empty(): rg_old.receive_remote_turn(hp_f)
+		rh.consume_turn(flush_i)
+		rg_old.consume_turn(flush_i)
+	# Brand new Guest process (fresh MpLockstep with _cmd_seq = 0!)
+	var rg_new := MpLockstep.new()
+	var snap_cs2 := rh.pack_command_state(12)
+	rh.reset(0, 4, 12, true, true)
+	rg_new.reset(1, 4, 12, true, true, snap_cs2)
+	var h_exec150: int = 0
+	var g_exec150: int = 0
+	for k_i in 160:
+		var tk_cur: int = 12 + k_i
+		if k_i < 150:
+			rg_new.queue_local_command({"t": "train", "seq": k_i})
+		var hp_n := rh.build_local_turn(tk_cur)
+		if !hp_n.is_empty(): rg_new.receive_remote_turn(hp_n)
+		var gp_n := rg_new.build_local_turn(tk_cur)
+		if !gp_n.is_empty(): rh.receive_remote_turn(gp_n)
+		var h_out := rh.consume_turn(tk_cur)
+		var g_out := rg_new.consume_turn(tk_cur)
+		h_exec150 += h_out[1].size()
+		g_exec150 += g_out[1].size()
+	if h_exec150 != 150 or g_exec150 != 150:
+		push_error("reconnect_command_sequence FAILED: host_exec=%d guest_exec=%d (expected 150/150)" % [h_exec150, g_exec150])
+		return false
+
 	print("[UNIT] ALL UNIT TESTS PASSED")
 	return true
 
@@ -465,6 +562,47 @@ func _process(dt: float) -> bool:
 	if s == null:
 		return false
 
+	# Single-player legacy save & campaign migration test
+	if _role == "legacy-save":
+		if _sp_phase == 0 and _elapsed_wall > 0.2:
+			_sp_phase = 1
+			_main.expedition = false
+			_main.repeat_seed = true
+			_main.map_seed = 562
+			_main.new_match(false)
+		elif _sp_phase == 1 and _main.state == "play" and _main.tick_count >= 20:
+			# Strip the 5 new sim_* fields from climate to simulate a pre-ac3c63a save
+			var snap_sp: Dictionary = _main.archive.world_io.capture()
+			for k in ["sim_state", "sim_dusk", "sim_erupt", "sim_spring", "sim_storm"]:
+				snap_sp.climate.erase(k)
+			if !_main.archive.world_io.check(snap_sp, false):
+				return _fail("legacy_save_migration FAILED: validator rejected pre-ac3c63a SP save!")
+			if !snap_sp.climate.has_all(["sim_state", "sim_dusk", "sim_erupt", "sim_spring", "sim_storm"]):
+				return _fail("legacy_save_migration FAILED: missing migrated sim_* fields!")
+			_main.archive.reload_match(snap_sp)
+			if !_main.archive.world_io.hydrate(snap_sp):
+				return _fail("legacy_save_migration FAILED: hydrate returned false!")
+			print("LEGACY_SAVE_MIGRATION twin OK sim_state=%s" % str(_main.climate.sim_state))
+			_sp_phase = 2
+			# Start Campaign Stage 0 and test legacy campaign save migration
+			_main.stage_index = 0
+			_main.expedition = true
+			_main.new_match(false)
+		elif _sp_phase == 2 and _main.state == "play" and _main.tick_count >= 20:
+			var snap_camp: Dictionary = _main.archive.world_io.capture()
+			for k in ["sim_state", "sim_dusk", "sim_erupt", "sim_spring", "sim_storm"]:
+				snap_camp.climate.erase(k)
+			if !_main.archive.world_io.check(snap_camp, false):
+				return _fail("legacy_campaign_migration FAILED: validator rejected pre-ac3c63a campaign save!")
+			_main.archive.reload_match(snap_camp)
+			if !_main.archive.world_io.hydrate(snap_camp):
+				return _fail("legacy_campaign_migration FAILED: campaign hydrate returned false!")
+			print("LEGACY_CAMPAIGN_MIGRATION stage0 OK sim_state=%s" % str(_main.climate.sim_state))
+			_done = true
+			quit(0)
+			return true
+		return false
+
 	# Single-player regression
 	if _role == "sp-regression":
 		if _sp_phase == 0 and _elapsed_wall > 0.2:
@@ -488,9 +626,14 @@ func _process(dt: float) -> bool:
 		return false
 
 	# Reconnect scenarios: Guest reconnects 1.0s after dropping (works for both ENet and Online Room!)
-	if (_scenario == "reconnect" or _scenario == "reconnect_paused" or _scenario == "reconnect_orders") and _reconnect_dropped and _role.ends_with("guest"):
+	if (_scenario == "reconnect" or _scenario == "reconnect_paused" or _scenario == "reconnect_orders" or _scenario == "reconnect_fresh_process") and _reconnect_dropped and _role.ends_with("guest"):
 		if _elapsed_wall - _reconnect_wall >= 1.0:
 			_reconnect_dropped = false
+			if _scenario == "reconnect_fresh_process":
+				# Simulate a completely fresh client process after crash (brand new MpSession with _cmd_seq=0!)
+				var fresh_s := MpSession.new(_main)
+				_main.mp_session = fresh_s
+				s = fresh_s
 			if _role == "enet-guest":
 				s.join_enet("127.0.0.1", _port)
 			elif _role == "room-guest":
@@ -854,6 +997,37 @@ func _process(dt: float) -> bool:
 				if !_sent_cmds.has("verify_order"):
 					return _fail("Pending order verification did not run")
 				return _finish_pass(s, "PENDING_ORDERS_RESYNC_OK q0=%d" % _main.get_training(0).size())
+
+		# Scenario: RECONNECT FRESH PROCESS (Guest issues cmd -> drops -> brand-new MpSession -> issues new cmds!)
+		elif _scenario == "reconnect_fresh_process":
+			if tk >= 15 and !_sent_cmds.has("pre_cmd"):
+				_sent_cmds["pre_cmd"] = true
+				if !s.is_host():
+					s.submit_command({"t": "train", "id": "guardian", "prod": 0})
+			if tk >= 45 and !_sent_cmds.has("drop"):
+				_sent_cmds["drop"] = true
+				if !s.is_host():
+					_reconnect_dropped = true
+					_reconnect_wall = _elapsed_wall
+					s.transport.close()
+					return false
+			if s.reconnect_count >= 1 and s.resync_count >= 1 and tk >= 60 and !_sent_cmds.has("post_cmd"):
+				_sent_cmds["post_cmd"] = true
+				if !s.is_host():
+					# Issue 3 new commands from the brand-new MpSession (must NOT collide with pre-crash _cid=1!)
+					s.submit_command({"t": "train", "id": "guardian", "prod": 0})
+					s.submit_command({"t": "pour", "id": "shove"})
+					var my_u := []
+					for u in _main.units:
+						if u.team == me and !u.hero and u.role == "guardian": my_u.append(u.id)
+					s.submit_command({"t": "send", "u": my_u, "p": _main.GATES[1], "f": false, "m": false})
+			var tgt_f: int = maxi(_target_ticks, 200)
+			if tk >= tgt_f and s.lockstep.last_verified_tick >= tgt_f:
+				if s.reconnect_count < 1 or s.resync_count < 1 or !_sent_cmds.has("post_cmd"):
+					return _fail("Fresh process reconnect did not complete all phases")
+				if _main.get_training(1).size() < 2:
+					return _fail("Post-reconnect command from fresh Guest was dropped as duplicate! q1=%d" % _main.get_training(1).size())
+				return _finish_pass(s, "RECONNECT_FRESH_PROCESS_OK q1=%d reconn=%d" % [_main.get_training(1).size(), s.reconnect_count])
 
 		# Scenario: REPEATED RESYNC (20 consecutive resyncs with zero drift or outpost duplication)
 		elif _scenario == "repeated_resync":

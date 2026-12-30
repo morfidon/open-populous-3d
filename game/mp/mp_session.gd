@@ -485,6 +485,7 @@ func host_trigger_resync(is_retry: bool = false) -> bool:
 		"simv": SIMULATION_VERSION,
 		"tick": _resync_snap_tick,
 		"paused": _synced_paused,
+		"cmd_state": lockstep.pack_command_state(_resync_snap_tick),
 		"team_mana": g.team_mana.duplicate(),
 		"team_hp": g.team_hp.duplicate(),
 		"team_respawn": g.team_respawn.duplicate(),
@@ -606,7 +607,8 @@ func _apply_resync_payload(comp: PackedByteArray, raw_size: int, seq: int) -> vo
 	g.tick_count = restored_tick
 	g.step_bank = 0.0
 	_synced_paused = bool(mp.get("paused", false))
-	lockstep.reset(my_team, input_delay, restored_tick, true, true)
+	var cmd_st: Dictionary = mp.get("cmd_state", {})
+	lockstep.reset(my_team, input_delay, restored_tick, true, true, cmd_st)
 	_last_hash_sent = restored_tick
 	resyncing = false
 	resync_failed = false

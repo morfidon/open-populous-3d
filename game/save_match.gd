@@ -553,6 +553,8 @@ static func schema(data,reading):
 	if typeof(data.main.get("next_unit_id"))!=TYPE_INT or data.main.next_unit_id<1:return false
 	for wolf in pack.get("wolves",[]):
 		if wolf.target>=data.main.next_unit_id:return false
+	if data.climate is Dictionary:
+		migrate_climate(data.climate)
 	if !data.main.has_all(MAIN) or !data.climate.has_all(WEATHER) or !data.oracle.has_all(ORACLE):return false
 	if !data.climate.has_all(["towers","rng","woods","next_tower"]):return false
 	if !(data.main.ready_time is Dictionary) or !data.main.ready_time.has_all(Catalogue.BASE44):return false

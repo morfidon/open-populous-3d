@@ -146,7 +146,21 @@ func climate(c,rows=null):
 	if g.combat and g.combat.get("watch"):data.next_tower=g.combat.watch.next_id
 	return data
 
+static func migrate_climate(clim: Dictionary) -> void:
+	if !clim.has("sim_state") and clim.has("state"):
+		clim["sim_state"] = clim["state"]
+	if !clim.has("sim_dusk") and clim.has("dusk"):
+		clim["sim_dusk"] = clim["dusk"]
+	if !clim.has("sim_erupt") and clim.has("erupt"):
+		clim["sim_erupt"] = clim["erupt"]
+	if !clim.has("sim_spring") and clim.has("spring"):
+		clim["sim_spring"] = clim["spring"]
+	if !clim.has("sim_storm"):
+		var st = clim.get("state")
+		clim["sim_storm"] = st.w if st is Vector4 else float(clim.get("storm", 0.0))
+
 func weather(c,data):
+	migrate_climate(data)
 	put(c,data,WEATHER)
 	c.rng.state=data.rng
 	# A climate update refreshes lights, materials and sun. Hide fallen

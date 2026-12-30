@@ -15,7 +15,9 @@ var input_delay: int = DEFAULT_INPUT_DELAY
 var turns: Dictionary = {} # tick:int -> {0: Array, 1: Array}
 var pending_local_cmds: Array = []
 var _cmd_seq: int = 0
+var _max_cid: Array = [0, 0]
 var _executed_cids: Array = [{}, {}]
+var _local_cmd_log: Array = [] # Array of {tick:int, cmd:Dictionary} for rollback recovery
 var last_sent_tick: int = -1
 var min_valid_tick: int = 0
 var waiting_for_peer: bool = false
@@ -29,31 +31,78 @@ var last_desync_tick: int = -1
 var last_desync_subsystems: Array = []
 var last_verified_tick: int = -1
 
-func reset(team: int, delay: int = DEFAULT_INPUT_DELAY, start_tick: int = 0, preserve_desyncs: bool = false, preserve_pending: bool = false) -> void:
+func pack_command_state(at_tick: int = -1) -> Dictionary:
+	var exec_out: Array = [{}, {}]
+	for s_i in 2:
+		for cid in _executed_cids[s_i]:
+			var t_exec: int = int(_executed_cids[s_i][cid])
+			if at_tick < 0 or t_exec < at_tick:
+				exec_out[s_i][int(cid)] = t_exec
+	return {
+		"executed": exec_out,
+		"max_cid": _max_cid.duplicate()
+	}
+
+func reset(team: int, delay: int = DEFAULT_INPUT_DELAY, start_tick: int = 0, preserve_desyncs: bool = false, preserve_pending: bool = false, snapshot_cmd_state: Dictionary = {}) -> void:
+	# If snapshot_cmd_state is supplied (from Host snapshot), roll back _executed_cids
+	# to the exact tick of the snapshot AND sync _cmd_seq so even a freshly restarted
+	# client process never collides with previously executed command IDs!
+	if !snapshot_cmd_state.is_empty():
+		var snap_exec = snapshot_cmd_state.get("executed", [{}, {}])
+		if snap_exec is Array and snap_exec.size() >= 2:
+			_executed_cids = [{}, {}]
+			for s_i in 2:
+				if snap_exec[s_i] is Dictionary:
+					for cid in snap_exec[s_i]:
+						_executed_cids[s_i][int(cid)] = int(snap_exec[s_i][cid])
+		var snap_max = snapshot_cmd_state.get("max_cid", [0, 0])
+		if snap_max is Array and snap_max.size() >= 2:
+			for s_i in 2:
+				_max_cid[s_i] = maxi(int(_max_cid[s_i]), int(snap_max[s_i]))
+			_cmd_seq = maxi(_cmd_seq, int(_max_cid[team]))
+	elif preserve_pending:
+		# Trim any locally executed entries at or after start_tick (defensive rollback).
+		for s_i in 2:
+			for cid in _executed_cids[s_i].keys():
+				if int(_executed_cids[s_i][cid]) >= start_tick:
+					_executed_cids[s_i].erase(cid)
+
 	var saved_pending: Array = []
 	if preserve_pending:
 		var seen_cids: Dictionary = {}
+		# 1. Recover local commands that were already executed at tick >= start_tick (client ahead of host rollback!)
+		for rec in _local_cmd_log:
+			if int(rec.tick) >= start_tick:
+				var cmd: Dictionary = rec.cmd
+				var cid: int = int(cmd.get("_cid", 0))
+				if cid > 0 and (_executed_cids[team].has(cid) or seen_cids.has(cid)):
+					continue
+				if cid > 0:
+					seen_cids[cid] = true
+				saved_pending.append(cmd.duplicate(true))
+		# 2. Recover local commands still queued in future turns (t >= start_tick)
 		var future_ticks: Array = []
 		for t in turns.keys():
 			if int(t) >= start_tick:
 				future_ticks.append(int(t))
 		future_ticks.sort()
 		for t in future_ticks:
-			var side_cmds = turns[t].get(local_team, [])
+			var side_cmds = turns[t].get(team, [])
 			for cmd in side_cmds:
 				if !(cmd is Dictionary):
 					continue
 				var cid: int = int(cmd.get("_cid", 0))
-				if cid > 0 and (_executed_cids[local_team].has(cid) or seen_cids.has(cid)):
+				if cid > 0 and (_executed_cids[team].has(cid) or seen_cids.has(cid)):
 					continue
 				if cid > 0:
 					seen_cids[cid] = true
 				saved_pending.append(cmd.duplicate(true))
+		# 3. Recover unsent pending_local_cmds
 		for cmd in pending_local_cmds:
 			if !(cmd is Dictionary):
 				continue
 			var cid: int = int(cmd.get("_cid", 0))
-			if cid > 0 and (_executed_cids[local_team].has(cid) or seen_cids.has(cid)):
+			if cid > 0 and (_executed_cids[team].has(cid) or seen_cids.has(cid)):
 				continue
 			if cid > 0:
 				seen_cids[cid] = true
@@ -68,8 +117,18 @@ func reset(team: int, delay: int = DEFAULT_INPUT_DELAY, start_tick: int = 0, pre
 		desync_count = 0
 		last_desync_tick = -1
 		last_desync_subsystems.clear()
-	if !preserve_pending:
+	if !preserve_pending and snapshot_cmd_state.is_empty():
 		_executed_cids = [{}, {}]
+		_max_cid = [0, 0]
+		_cmd_seq = 0
+		_local_cmd_log.clear()
+	else:
+		# Keep only log entries older than start_tick (re-queued ones will be logged again when executed)
+		var kept_log: Array = []
+		for rec in _local_cmd_log:
+			if int(rec.tick) < start_tick:
+				kept_log.append(rec)
+		_local_cmd_log = kept_log
 	last_verified_tick = start_tick if start_tick > 0 else -1
 	min_valid_tick = start_tick
 	waiting_for_peer = false
@@ -90,8 +149,9 @@ static func recommended_delay(rtt_ms: int) -> int:
 func queue_local_command(cmd: Dictionary) -> void:
 	var copy := cmd.duplicate(true)
 	if !copy.has("_cid"):
-		_cmd_seq += 1
+		_cmd_seq = maxi(_cmd_seq, int(_max_cid[local_team])) + 1
 		copy["_cid"] = _cmd_seq
+	_max_cid[local_team] = maxi(int(_max_cid[local_team]), int(copy["_cid"]))
 	pending_local_cmds.append(copy)
 
 func build_local_turn(current_tick: int) -> Dictionary:
@@ -147,9 +207,14 @@ func consume_turn(tick: int) -> Dictionary:
 					if _executed_cids[s_i].has(cid):
 						continue
 					_executed_cids[s_i][cid] = tick
-					if _executed_cids[s_i].size() > 128:
+					_max_cid[s_i] = maxi(int(_max_cid[s_i]), cid)
+					if _executed_cids[s_i].size() > 256:
 						var oldest_key = _executed_cids[s_i].keys()[0]
 						_executed_cids[s_i].erase(oldest_key)
+					if s_i == local_team:
+						_local_cmd_log.append({"tick": tick, "cmd": cmd.duplicate(true)})
+						if _local_cmd_log.size() > 128:
+							_local_cmd_log.pop_front()
 			out[s_i].append(cmd)
 	return out
 
